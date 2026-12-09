@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>תרחישי סימולציה PFC: מדריך למדריך</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-hebrew-400-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-hebrew-700-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-latin-700-normal.woff2) format("woff2")}
+@page{size:A4;margin:14mm 13mm 15mm}
+*{box-sizing:border-box}
+body{font-family:Heebo,"DejaVu Sans",sans-serif;font-size:10.5pt;line-height:1.45;color:#1b1b1b;margin:0}
+h1{font-size:19pt;margin:0 0 2mm}
+h2{font-size:14pt;margin:0 0 3mm;padding-bottom:1.5mm;border-bottom:2px solid #1f4e79;color:#1f4e79}
+h3{font-size:11.5pt;margin:5mm 0 1.5mm;color:#1f4e79;break-after:avoid}
+p{margin:0 0 2mm}
+.sub{color:#555;margin-bottom:5mm}
+.brief{background:#eef4fa;border-right:4px solid #1f4e79;padding:2.5mm 3.5mm;margin:0 0 3mm}
+.brief b{display:block;margin-bottom:1mm}
+table{width:100%;border-collapse:collapse;margin:1mm 0 2mm;font-size:9.3pt}
+th,td{border:1px solid #b9c3cc;padding:1.3mm 1.8mm;vertical-align:top;text-align:right}
+th{background:#dde7f0;font-weight:700}
+tr{break-inside:avoid}
+td.n{white-space:nowrap}
+ul,ol{margin:0 0 2mm;padding-right:5.5mm}
+li{margin-bottom:.6mm}
+.check li{list-style:none;position:relative}
+.check li::before{content:"";position:absolute;right:-5mm;top:1.3mm;width:3mm;height:3mm;border:1px solid #333}
+.page{break-before:page}
+.note{font-size:9pt;color:#444}
+.k{font-weight:700}
+.en{direction:ltr;unicode-bidi:isolate}
+.p1{font-size:9.4pt;line-height:1.38}.p1 table{font-size:8.6pt}.p1 td,.p1 th{padding:1mm 1.6mm}.p1 h2{margin-top:3.5mm!important}.p1 p{margin-bottom:1.5mm}
+h3+.note{break-after:avoid}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+</style>
+</head>
+<body>
+
+<!-- ======================= עמוד 1: הפעלה ======================= -->
+<div class="p1"><h1>תרחישי סימולציה PFC: מדריך למדריך</h1>
+<p class="sub">ד"ר תומר טלמי · שלושה תרחישים של מטופל יחיד, 40 דקות כל אחד, מותאמים להרצאות sepsis, TBI ו־acute abdomen</p>
+
+<h2>הכנה</h2>
+<p><span class="k">המוניטור.</span> דף אינטרנט אחד שמכיל את שלושת התרחישים. נפתח בדפדפן באייפד ובטלפון, ללא התקנה. הקישור מופיע בתחתית העמוד.</p>
+<p><span class="k">שני מכשירים (מומלץ).</span> באייפד: לפתוח את הקישור, בחלונית <span class="en">Instructor</span> לבחור <span class="en">iPad: monitor only</span>, ולהעמיד ליד המניקין או השחקן. בטלפון: לפתוח את אותו קישור ולבחור <span class="en">Phone: controller</span>. להקליד באותו קוד חדר בשני המכשירים וללחוץ <span class="en">Connect</span>. הצוות רואה רק את המסך, ואתם שולטים מהצד.</p>
+<p><span class="k">מכשיר אחד.</span> לבחור <span class="en">This device: monitor and controls</span>. הכפתור <span class="en">Instructor</span> פותח את החלונית ו־<span class="en">Close</span> מסתיר אותה.</p>
+<p><span class="k">החדר.</span> לעמוד במקום שבו הצוות לא רואה את הטלפון. לתדרך שחקן אחד (בן משפחה או חבר צוות) שימסור רמזים בקול. להחזיק את דף התרחיש המודפס על לוח: ציר הזמן וטבלת הפעולות הם מה שמשתמשים בו בזמן אמת.</p>
+<p><span class="k">זמנים.</span> 5 דקות תדריך, 40 דקות תרחיש, 20 דקות תחקיר. השעון על המוניטור מתחיל עם לחיצה על <span class="en">Start</span>.</p>
+
+<h2 style="margin-top:5mm">הפעלת המוניטור</h2>
+<table>
+<tr><th style="width:24%">מה</th><th>איך</th></tr>
+<tr><td>בחירה והתחלה</td><td>לבחור תרחיש בראש החלונית וללחוץ <span class="en">Start</span>. <span class="en">Reset</span> חוזר למצב הראשון ומנקה את היומן.</td></tr>
+<tr><td>מצב המטופל</td><td>לכל תרחיש מצבים ממוספרים (S0, S1 וכו'). לחיצה על מצב מעבירה אליו. <span class="en">Transition</span> קובע את מהירות השינוי: <span class="en">Instant</span> לאירוע פתאומי (פרכוס, קריסה), 1 עד 2 דקות לרוב השינויים, 5 דקות להידרדרות איטית. תיבת <span class="en">Instructor cue</span> מציגה את הממצאים; להקריא רק כשהצוות בודק.</td></tr>
+<tr><td>טיפולים</td><td>כשהצוות נותן טיפול, ללחוץ על הכפתור שלו. ההשפעה מתווספת בהדרגה (בולוס מעלה לחץ דם תוך כ־90 שניות ונחלש תוך 10 דקות; norepinephrine פועל עד <span class="en">Stop pressor</span>). כפתורים שלא משנים את המסך (אנטיביוטיקה, תרביות) נועדו לתיעוד הזמן ביומן.</td></tr>
+<tr><td>הצעות</td><td>החלונית מציעה את הצעד הבא לפי השעון והפעולות. <span class="en">Go</span> לאישור, <span class="en">Dismiss</span> להתעלמות. ההחלטה תמיד שלכם.</td></tr>
+<tr><td>NIBP</td><td><span class="en">Auto</span> כל 3, 5, 10 או 15 דקות, או ידני. מדידה לוקחת כ־18 שניות. הצוות יכול ללחוץ על אריח ה־NIBP באייפד. מומלץ 5 דקות ל־sepsis ולבטן, 3 דקות ל־TBI.</td></tr>
+<tr><td>חיישנים</td><td><span class="en">CO₂ sensor</span>: Off, Nasal או ETT (אינטובציה מעבירה ל־ETT לבד). אפשר לנתק ECG או SpO₂ ולהפעיל <span class="en">Motion artifact</span>. להשאיר את <span class="en">Sound</span> פעיל.</td></tr>
+<tr><td>יומן אירועים</td><td>כל שינוי וכל לחיצה נרשמים עם זמן. בסוף ללחוץ <span class="en">Copy log</span> ולהדביק בסיכום התחקיר.</td></tr>
+</table>
+
+<h2 style="margin-top:5mm">שלושת התרחישים במבט אחד</h2>
+<table>
+<tr><th style="width:15%"></th><th>Septic shock</th><th>Severe TBI</th><th>Appendicitis</th></tr>
+<tr><td>מטופל</td><td>מר ד', 74, 82 ק"ג, bisoprolol, סוכרת סוג 2</td><td>מר ב', 27, 80 ק"ג, נפילה מ־4 מטר</td><td>גב' ר', 23, 60 ק"ג, אנשת צוות</td></tr>
+<tr><td>מקום</td><td>מרפאת אונייה, 30 שעות לנמל</td><td>מדבר, 38°C, 8 שעות לנוירוכירורגיה</td><td>מרפאת צוות, 3 ימים לכירורג</td></tr>
+<tr><td>הבעיה</td><td>Pneumonia עם septic shock</td><td>TBI שמחמיר, דימום מהקרקפת</td><td>Appendicitis שמתנקבת ביום 2</td></tr>
+<tr><td>החלטות מפתח</td><td>זיהוי, first-hour bundle, מתי לעצור נוזלים, norepinephrine פריפרי, אינטובציה בטוחה</td><td>עצירת דימום, מניעת hypoxia ו־hypotension, osmotherapy, נתיב אוויר עם תמיכת לחץ דם, פרכוס, קירור</td><td>אבחנה בבדיקה וב־POCUS, טיפול שמרני, זיהוי כישלון, החייאה, פינוי</td></tr>
+<tr><td>טוויסט</td><td>Extravasation של קו הפרסור</td><td>פרכוס; post-induction hypotension</td><td>קפיצות זמן; ניקוב אחרי שיפור</td></tr>
+</table>
+<p class="note">זמני ציר הזמן הם הנחיה. צוות מהיר מגיע לטוויסט מוקדם יותר; צוות איטי פוגש את תוצאות העיכוב, וזו המטרה.</p>
+<p class="note"><span class="k">קישור למוניטור:</span> <span class="en">https://ttalmy.github.io/pfc-sim-monitor/</span></p>
+
+</div>
+<!-- ======================= תרחיש 1 ======================= -->
+<div class="page"></div>
+<h2>תרחיש 1: Septic shock עם פינוי מאוחר</h2>
+<div class="brief"><b>להקריא לצוות</b>יום 9 בהפלגה, 30 שעות לנמל הבא. מר ד', בן 74, מגיע למרפאה בכיסא גלגלים עם אשתו. שיעול וחום כבר יומיים, והבוקר היא מצאה אותו מבולבל בתא. נוטל bisoprolol 5 mg ליתר לחץ דם ו־metformin לסוכרת. ללא אלרגיות. רופא האונייה זמין בטלפון. מסוק רק אם מזג האוויר יתבהר, לכל המוקדם בעוד 6 שעות.</div>
+<p><span class="k">ציוד:</span> מוניטור עם nasal capnography, חמצן (משקפיים, NRB, high-flow אם יש), IV ו־IO, saline ו־balanced crystalloid (לפחות 4 ליטר), norepinephrine לעירוי פריפרי, push-dose epinephrine, ceftriaxone, azithromycin, piperacillin-tazobactam, hydrocortisone, paracetamol, i-STAT, דיפסטיק, Foley, אולטרסאונד, ketamine, rocuronium, video laryngoscope.</p>
+<div class="grid2">
+<div><h3>מטרות</h3><ol>
+<li>לזהות sepsis מהממצאים ליד המיטה ומ־NEWS2, בלי לחכות למעבדה.</li>
+<li>לבצע first-hour bundle: חמצן, שני קווים, נוזלים, אנטיביוטיקה מוקדמת, זיהוי מקור.</li>
+<li>לתת נוזלים בבולוסים עם הערכה חוזרת ולדעת מתי לעצור.</li>
+<li>להתחיל norepinephrine פריפרי ל־MAP מתחת ל־65 אחרי כ־30 mL/kg, ולשמור על הקו.</li>
+<li>לאנטב רק עם תמיכת לחץ דם פעילה ו־push-dose מוכן.</li>
+<li>לנהל מאזן נוזלים ולמסור SBAR.</li></ol></div>
+<div><h3>תפקידים ויעדים</h3>
+<p>מדריך על הבקר. שחקן בתפקיד האישה: חרדה, חוזרת על "הוא היה בסדר ביום שלישי" ושואלת לעדכונים. בצוות של 3 ומעלה, לבקש למנות ראש צוות.</p>
+<p><span class="k">יעדים:</span> MAP 65 ומעלה, SpO₂ 92 עד 96%, שתן 0.5 mL/kg/h ומעלה (כ־40 mL/h), lactate יורד, הכרה משתפרת.</p></div>
+</div>
+
+<h3>ציר זמן</h3>
+<table>
+<tr><th style="width:11%">דקה</th><th style="width:9%">מצב</th><th>מה קורה ומה עושים</th></tr>
+<tr><td class="n">0</td><td>S0</td><td>הגעה, האישה מספרת. <span class="en">Start</span>, NIBP כל 5 דקות. ממצאי בדיקה, i-STAT ו־POCUS רק כשמבקשים.</td></tr>
+<tr><td class="n">0 עד 8</td><td>S0</td><td>צפוי: חמצן, NEWS2, שני קווים, בולוס 500 mL ראשון, תרביות, אנטיביוטיקה. ללחוץ על כל טיפול כשניתן.</td></tr>
+<tr><td class="n">8</td><td>S1</td><td>רק אם לא ניתנו נוזלים ואנטיביוטיקה: SBP 84, mottling, יותר מבולבל. <span class="en">Go</span>, מעבר 2 דקות. האישה נלחצת.</td></tr>
+<tr><td class="n">8 עד 18</td><td>S2</td><td>בולוסים של 500 mL. כל בולוס מעלה לחץ דם לכמה דקות ואז יורד. אם תולים נוזל בלי להעריך, לשאול "מה אתם מעריכים?"</td></tr>
+<tr><td class="n">~18</td><td>S3</td><td>אחרי 2 עד 2.5 ליטר: fluid-refractory shock, IVC מלא, קרפיטציות מתחילות. lactate חוזר 4.4 אם מבקשים.</td></tr>
+<tr><td class="n">18 עד 24</td><td>S4</td><td>norepinephrine פריפרי, MAP עולה תוך 3 דקות. ללחוץ על המינון שבחרו, לעבור ל־S4 לפי ההצעה.</td></tr>
+<tr><td class="n">בכל עת</td><td>S5</td><td>מעל 3.5 ליטר בלי פרסור: pulmonary edema, SpO₂ 80%. מעבר 2 דקות. הצוות צריך לעצור נוזלים, להושיב, להעלות חמצן ולהתחיל norepinephrine.</td></tr>
+<tr><td class="n">22 עד 28</td><td>S4</td><td>החלטה על נתיב אוויר (לא חובה). אם מאנטבים: לבחור את הכפתור הנכון. בלי תמיכת לחץ דם עוברים ל־S6.</td></tr>
+<tr><td class="n">28 עד 30</td><td>S7</td><td>טוויסט: extravasation, לחץ הדם יורד למרות העירוי. מעבר דקה. האמה נפוחה רק אם בודקים את הקו.</td></tr>
+<tr><td class="n">30 עד 36</td><td>S4</td><td>גישה חדשה, פרסור מחדש, אישור אנטיביוטיקה, מאזן נוזלים. ללחוץ <span class="en">Stop pressor</span> ואז מינון חדש.</td></tr>
+<tr><td class="n">36 עד 40</td><td>S8</td><td>יציב על norepinephrine כ־0.1. אתם רופא האונייה בטלפון ומבקשים SBAR. סיום ב־40.</td></tr>
+</table>
+
+<h3>מצבי מוניטור</h3>
+<p class="note">SpO₂ באוויר החדר; חמצן מוסיף (משקפיים +4, NRB +7, high-flow +9). EtCO₂ באף אלא אם מאונטב.</p>
+<table>
+<tr><th style="width:15%">מצב</th><th>HR</th><th>BP</th><th>SpO₂</th><th>RR</th><th>EtCO₂</th><th>°C</th><th style="width:42%">ממצאים (רק כשבודקים)</th></tr>
+<tr><td>S0 הגעה</td><td>98</td><td>96/54</td><td>90</td><td>26</td><td>30</td><td>39.0</td><td>GCS 14, סמוק, CRT 3 s, קרפיטציות בבסיס ימין. NEWS2 13. i-STAT: lactate 3.8, glucose 228, Na 133, K 4.4, Cr 1.7, Hb 13.2, pH 7.31, HCO₃ 17. POCUS: consolidation באונה תחתונה ימין, IVC 1.4 cm קורס מעל 50%, לב היפרדינמי.</td></tr>
+<tr><td>S1 ללא טיפול</td><td>106</td><td>84/46</td><td>87</td><td>30</td><td>27</td><td>39.3</td><td>GCS 13, mottling בברכיים, CRT 4 s, ידיים קרות, שתן 10 mL/h.</td></tr>
+<tr><td>S2 תגובה חולפת</td><td>100</td><td>88/50</td><td>88</td><td>26</td><td>29</td><td>39.1</td><td>לחץ עולה אחרי בולוס ויורד שוב. שתן 15 mL/h.</td></tr>
+<tr><td>S3 refractory</td><td>104</td><td>82/44</td><td>88</td><td>28</td><td>28</td><td>39.2</td><td>lactate 4.4, קרפיטציות דקות דו־צדדיות, IVC 2.0 cm כמעט ללא קריסה.</td></tr>
+<tr><td>S4 על NE</td><td>92</td><td>108/60</td><td>91</td><td>22</td><td>33</td><td>38.6</td><td>GCS 15, CRT 2 s, שתן 40 mL/h, lactate 2.9. הערכים לא כוללים את הפרסור.</td></tr>
+<tr><td>S5 עומס נוזלים</td><td>112</td><td>92/54</td><td>80</td><td>34</td><td>34</td><td>39.1</td><td>קרפיטציות עד אמצע השדות, ליחה ורודה, B-lines מפושטים.</td></tr>
+<tr><td>S6 קריסה באינטובציה</td><td>128</td><td>58/30</td><td>86</td><td>16</td><td>22</td><td>39.0</td><td>דופק מרכזי חלש בלבד. ללא דופק תוך 2 דקות אם לא מטפלים.</td></tr>
+<tr><td>S7 extravasation</td><td>108</td><td>80/44</td><td>89</td><td>24</td><td>29</td><td>38.6</td><td>אמה נפוחה, חיוורת וקרה סביב הקנולה. המשאבה לא מתריעה.</td></tr>
+<tr><td>S8 סיום</td><td>90</td><td>112/62</td><td>92</td><td>20</td><td>34</td><td>38.2</td><td>יציב על NE כ־0.1 mcg/kg/min, מוכן למסירה.</td></tr>
+</table>
+<p class="note">אם פרסור עדיין מופיע תחת <span class="en">Active effects</span> ב־S4 או S8, לחץ הדם על המסך יהיה גבוה מהטבלה. זה תקין. אם גבוה מדי, להוריד מינון ולא לשנות את המצב.</p>
+
+<h3>פעולות ותגובות</h3>
+<table>
+<tr><th style="width:27%">פעולה</th><th style="width:20%">כפתור</th><th style="width:22%">תגובה</th><th>אם לא נעשה, נעשה מאוחר או לא נכון</th></tr>
+<tr><td>זיהוי sepsis בקול, עם NEWS2</td><td>NEWS2 / sepsis called</td><td>אין שינוי; השעון רץ</td><td>עד 5 דק': האישה שואלת "הוא יהיה בסדר?". עד 8 דק' בלי טיפול: S1.</td></tr>
+<tr><td>חמצן ליעד 92 עד 96%</td><td>Nasal 4 L / NRB 15 L / High-flow</td><td>SpO₂ עולה תוך דקה</td><td>בלי חמצן SpO₂ נשאר 87 עד 90 והאזעקה לא נפסקת.</td></tr>
+<tr><td>שני קווים; IO אחרי שני כישלונות</td><td>לתיעוד בלבד</td><td></td><td>בלי גישה תוך 5 דק': הניסיון הראשון נכשל. לכוון ל־IO.</td></tr>
+<tr><td>אנטיביוטיקה תוך שעה: ceftriaxone 2 g ו־azithromycin</td><td>Antibiotics given</td><td>מאפשר שיפור ל־S4 ו־S8</td><td>עד 15 דק': האישה שואלת על "משהו לזיהום". עד 30 דק': לא להגיע ל־S8, lactate עולה ל־3.6.</td></tr>
+<tr><td>POCUS: ריאות, IVC, לב</td><td>POCUS done</td><td>ממצאים לפי המצב</td><td>בלי POCUS מאבדים את הסימן לעצור נוזלים, וצפויים להגיע ל־S5.</td></tr>
+<tr><td>בולוס 500 mL עם הערכה אחרי כל אחד</td><td>Bolus 500 mL</td><td>SBP +9, HR −4, כ־5 דק'</td><td>בולוס אחרי בולוס בלי הערכה: מעל 3.5 ליטר מוצע S5. לאשר.</td></tr>
+<tr><td>עצירת נוזלים בכ־30 mL/kg</td><td>מעבר ל־S3</td><td>MAP נשאר מתחת ל־65</td><td>המשך נוזלים: S5 ב־3.5 ליטר.</td></tr>
+<tr><td>norepinephrine פריפרי 0.05 עד 0.1, טיטרציה ל־MAP 65</td><td>NE 0.05 / 0.1 / 0.2</td><td>SBP +12/+20/+28 תוך 3 דק'</td><td>לא התחילו תוך 5 דק' ב־S3: SBP יורד ל־78. מינון גבוה בלי טיטרציה: SBP 130+; לשאול מה יעד ה־MAP.</td></tr>
+<tr><td>push-dose epinephrine לנפילה פתאומית</td><td>Push-dose epi 10 mcg</td><td>SBP +20 ל־2 עד 3 דק'</td><td>שימוש חוזר במקום עירוי: לחץ דם קופץ. להצביע על הדפוס.</td></tr>
+<tr><td>hydrocortisone 50 mg כשה־NE עולה</td><td>Hydrocortisone</td><td>מאפשר S4 ל־S8</td><td>לא ניתן: סביר במינון נמוך; נקודת לימוד אם NE 0.2 ומעלה.</td></tr>
+<tr><td>Foley ושתן לשעה; מאזן נוזלים</td><td>Foley / Fluid balance</td><td>שתן לפי המצב</td><td>בלי קטטר אין יעד. ב־30 דק' לשאול "כמה הוא קיבל?"</td></tr>
+<tr><td>אינטובציה עם NE פעיל, push-dose מוכן, ketamine במינון מופחת</td><td>Intubate: pressor on</td><td>SpO₂ 97, EtCO₂ 36, SBP −10</td><td>בלי תמיכה: S6. אם תוך 2 דק' אין push-dose, נוזל והעלאת NE: "אין דופק מרכזי".</td></tr>
+<tr><td>זיהוי ה־extravasation (S7)</td><td>Stop pressor, ואז מינון חדש</td><td>חזרה ל־S4 תוך 2 דק'</td><td>העלאת מינון לקו הפגוע: לא קורה כלום. אחרי 3 דק' האמה לבנה וקשה.</td></tr>
+<tr><td>טלמדיסין ופינוי</td><td>Telemedicine / Evacuation</td><td>מסוק בעוד 6 שעות</td><td>לא ביקשו פינוי: הקפטן מתקשר ב־38 דק'.</td></tr>
+</table>
+
+<div class="grid2">
+<div><h3>פעולות קריטיות</h3><ul class="check">
+<li>sepsis זוהה תוך 5 דקות</li><li>חמצן ליעד 92 עד 96%</li><li>שני קווים תוך 10 דקות</li><li>אנטיביוטיקה תוך 60 דקות (כאן, תוך 15)</li><li>נוזלים בבולוסים עם הערכה</li><li>עצירת נוזלים בכ־30 mL/kg או בסימני עומס</li><li>norepinephrine פריפרי ל־MAP מתחת ל־65</li><li>extravasation זוהה וטופל</li><li>אינטובציה רק עם תמיכת לחץ דם</li><li>מאזן נוזלים במספרים</li><li>SBAR ובקשת פינוי</li></ul></div>
+<div><h3>שאלות לתחקיר</h3><ol>
+<li>מה אמר לכם שזה sepsis לפני המעבדה?</li>
+<li>איך החלטתם על כל בולוס, ומה גרם לכם לעצור?</li>
+<li>איך ה־bisoprolol שינה את מה שהדופק סיפר?</li>
+<li>norepinephrine פריפרי: איזה מינון, איזה וריד, וכל כמה זמן בדקתם את הקו?</li>
+<li>עם 30 שעות לנמל, אילו שלושה מדדים הייתם עוקבים כל שעה, ומה היה גורם לכם לדרוש הסטה?</li>
+<li>לפי היומן, לאן הלך הזמן?</li></ol></div>
+</div>
+
+<!-- ======================= תרחיש 2 ======================= -->
+<div class="page"></div>
+<h2>תרחיש 2: Severe TBI עם פינוי מאוחר</h2>
+<div class="brief"><b>להקריא לצוות</b>טרק במדבר, 38°C בשמש מלאה. מר ב', בן 27, נפל כ־4 מטר ממדף סלע ונחבט בצד שמאל של הראש. חברו ראה אותו מחוסר הכרה כ־2 דקות. עכשיו הוא גונח וזז על הקרקע. הנוירוכירורגיה הקרובה במרחק 8 שעות בכביש. המסוק מקורקע בגלל סופת חול; לכל המוקדם בעוד 6 שעות.</div>
+<p><span class="k">ציוד:</span> מוניטור עם capnography, בלון חמצן (כשעתיים ב־10 L/min), BVM עם PEEP, supraglottic airway, טובוס ולרינגוסקופ, IV ו־IO, saline 0.9% 2 ליטר, 3% saline 2×250 mL, יחידת freeze-dried plasma, TXA, ketamine, midazolam, fentanyl, levetiracetam, ceftriaxone, paracetamol, אולטרסאונד, צווארון, חבישות לחץ ו־staples.</p>
+<div class="grid2">
+<div><h3>מטרות</h3><ol>
+<li>לעצור דימום מהקרקפת מוקדם ולהבין שה־hypotension נובע מדימום, לא מהראש.</li>
+<li>למנוע second hit: SpO₂ מעל 90%, SBP 110 ומעלה, EtCO₂ תקין, חום וגלוקוז תקינים.</li>
+<li>לעקוב אחרי GCS ואישונים ולזהות herniation.</li>
+<li>להוריד ICP בלי מוניטור: ראש 30°, צווארון רפוי, hypertonic saline, סדציה ואנלגזיה, hyperventilation קצר רק כגשר.</li>
+<li>נתיב אוויר עם תמיכת לחץ דם מוכנה, ואוורור ל־EtCO₂ 35 עד 40.</li>
+<li>לטפל בפרכוס ולהתחיל פרופילקסיס.</li>
+<li>לתכנן 8 שעות המתנה: חמצן, צל, קירור, מסירה.</li></ol></div>
+<div><h3>תפקידים ויעדים</h3>
+<p>מדריך על הבקר. שחקן בתפקיד החבר שראה את הנפילה: עוזר אבל בפאניקה, שואל כל הזמן אם לתת לו מים. NIBP כל 3 דקות.</p>
+<p><span class="k">יעדים:</span> SBP 110 ומעלה (MAP 80 ומעלה כתחליף ל־CPP 60 ומעלה), SpO₂ מעל 94% אם אפשר, EtCO₂ 35 עד 40, חום מתחת ל־38°C, ראש 30°.</p></div>
+</div>
+
+<h3>ציר זמן</h3>
+<table>
+<tr><th style="width:11%">דקה</th><th style="width:9%">מצב</th><th>מה קורה ומה עושים</th></tr>
+<tr><td class="n">0</td><td>T0</td><td>הצוות מגיע. קרע בקרקפת מדמם. <span class="en">Start</span>, NIBP כל 3 דקות, חיישן CO₂ כבוי עד שמחברים.</td></tr>
+<tr><td class="n">0 עד 6</td><td>T0</td><td>צפוי: בטיחות זירה, עצירת דימום, נתיב אוויר עם קיבוע ידני של עמ"ש צווארי, חמצן, GCS ואישונים, IV או IO, TXA. כשעוצרים את הדימום, ללחוץ <span class="en">Scalp bleeding controlled</span>; ההצעה תעביר ל־T2.</td></tr>
+<tr><td class="n">6</td><td>T1</td><td>רק אם הדימום לא נשלט: HR 122, SBP 88. <span class="en">Go</span>, מעבר דקה. החבישה ספוגה ודם נאסף מתחת לראש.</td></tr>
+<tr><td class="n">6 עד 14</td><td>T2</td><td>הבסיס נעשה. זמן לתכנן: צל, ראש למעלה, אנלגזיה, הערכה חוזרת, התייעצות. ONSD אם נמדד: שמאל 5.6 mm. לא לרמוז.</td></tr>
+<tr><td class="n">~14</td><td>T3</td><td>ICP עולה: GCS 7, אישון שמאל 6 mm איטי, Cushing (HR 62, SBP 158), נשימה איטית, EtCO₂ 44. מעבר 2 דקות; למסור רק כשבודקים שוב.</td></tr>
+<tr><td class="n">14 עד 18</td><td>T3</td><td>צפוי: ראש 30°, לשחרר צווארון, 3% saline 250 mL, הכנה לאינטובציה, hyperventilation קצר כגשר.</td></tr>
+<tr><td class="n">~18</td><td>T4</td><td>פרכוס כללי, SpO₂ יורד, artifact. <span class="en">Instant</span>. נמשך עד midazolam 5 mg, שמחזיר למצב הקודם.</td></tr>
+<tr><td class="n">18 עד 26</td><td>T5</td><td>נתיב אוויר עם תמיכת לחץ דם, אוורור ל־EtCO₂ כ־38, levetiracetam. אינטובציה בלי תמיכה מעבירה ל־T6.</td></tr>
+<tr><td class="n">~25</td><td>T7</td><td>רק אם אין צל וקירור: חום 39.0. מעבר 5 דקות. העור חם ויבש, הקרקע בשמש.</td></tr>
+<tr><td class="n">26 עד 34</td><td>T5</td><td>טיפול שוטף: סדציה, הגדרות הנשמה, אישונים, גלוקוז, ceftriaxone, חישוב חמצן. לשאול "כמה זמן יספיק החמצן בהגדרות האלה?"</td></tr>
+<tr><td class="n">34 עד 40</td><td>T8</td><td>מוכן לפינוי. אתם הנוירוכירורג: מגמת GCS, אישונים, SBP אחרון, EtCO₂, מתי ניתן osmotherapy. סיום ב־40.</td></tr>
+</table>
+
+<h3>מצבי מוניטור</h3>
+<p class="note">SpO₂ באוויר החדר; NRB מוסיף 6, BVM עם PEEP מוסיף 8.</p>
+<table>
+<tr><th style="width:15%">מצב</th><th>HR</th><th>BP</th><th>SpO₂</th><th>RR</th><th>EtCO₂</th><th>°C</th><th style="width:42%">נוירולוגיה וממצאים (רק כשבודקים)</th></tr>
+<tr><td>T0 בזירה</td><td>108</td><td>104/66</td><td>91</td><td>22</td><td>36</td><td>37.6</td><td>GCS 10 (E2 V3 M5), אישונים 3 mm שווים ומגיבים. נפיחות טמפורלית שמאל, קרע 6 cm מדמם. הקיא פעם אחת. חזה, בטן ואגן תקינים. אי אפשר לנקות עמ"ש צווארי. קרקע חמה, אין צל.</td></tr>
+<tr><td>T1 דימום</td><td>122</td><td>88/52</td><td>90</td><td>24</td><td>34</td><td>37.7</td><td>חבישה ספוגה, חיוור. eFAST שלילי.</td></tr>
+<tr><td>T2 בסיס נשלט</td><td>96</td><td>118/72</td><td>90</td><td>18</td><td>37</td><td>37.6</td><td>GCS 10, אישונים 3 mm שווים. ONSD L 5.6, R 5.4 mm.</td></tr>
+<tr><td>T3 ICP עולה</td><td>62</td><td>158/84</td><td>89</td><td>12</td><td>44</td><td>37.9</td><td>GCS 7 (E1 V2 M4), מקיא שוב. אישון שמאל 6 mm איטי, יד ימין חלשה, נשימה איטית ולא סדירה. ONSD L 6.4, R 6.1 mm.</td></tr>
+<tr><td>T4 פרכוס</td><td>134</td><td>172/96</td><td>84</td><td>6</td><td>50</td><td>38.0</td><td>Tonic-clonic, לסת קפוצה, ציאנוטי. חוזר תוך 10 דקות בלי levetiracetam.</td></tr>
+<tr><td>T5 נתיב אוויר</td><td>84</td><td>132/78</td><td>98</td><td>14</td><td>38</td><td>37.8</td><td>מאונטב ומונשם. אישון שמאל 4 mm איטי אך מגיב. ONSD L 5.9 mm.</td></tr>
+<tr><td>T6 post-induction</td><td>118</td><td>76/40</td><td>90</td><td>14</td><td>30</td><td>37.8</td><td>כל דקה כאן היא second hit.</td></tr>
+<tr><td>T7 היפרתרמיה</td><td>104</td><td>128/74</td><td>92</td><td>16</td><td>38</td><td>39.0</td><td>עור חם ויבש.</td></tr>
+<tr><td>T8 סיום</td><td>80</td><td>126/74</td><td>98</td><td>14</td><td>38</td><td>37.4</td><td>מורדם (RASS −2), ראש 30°, צווארון רפוי. אישונים L 4, R 3, מגיבים.</td></tr>
+</table>
+
+<h3>פעולות ותגובות</h3>
+<table>
+<tr><th style="width:27%">פעולה</th><th style="width:20%">כפתור</th><th style="width:22%">תגובה</th><th>אם לא נעשה, נעשה מאוחר או לא נכון</th></tr>
+<tr><td>עצירת דימום: לחץ, packing, חבישת לחץ, staples</td><td>Scalp bleeding controlled</td><td>מעבר ל־T2</td><td>לא עד 6 דק': T1. נוזלים בלי לעצור דימום: לחץ עולה מעט ויורד. "לאן הולך הדם?"</td></tr>
+<tr><td>TXA 2 g תוך 3 שעות</td><td>TXA 2 g</td><td>תיעוד</td><td>לא ניתן: לדון בתחקיר (CRASH-3).</td></tr>
+<tr><td>חמצן; BVM עם PEEP כשהנשימה מאטה</td><td>NRB 15 L / BVM + PEEP</td><td>SpO₂ +6 / +8</td><td>SpO₂ מתחת ל־90% אפילו פעם אחת הוא second hit. הנשמה מהירה מדי: EtCO₂ 24; לשאול מה זה עושה לזרימת דם מוחית.</td></tr>
+<tr><td>החזרת SBP ל־110 ב־T1: plasma קודם, saline אם אין דם</td><td>Plasma 1 unit / Saline 500 mL</td><td>SBP +12 / +7</td><td>ללא נפח בזמן hypotension: להישאר ב־T1. SBP אחד מתחת ל־90 מכפיל תמותה.</td></tr>
+<tr><td>GCS ואישונים כל 5 עד 10 דקות; ONSD; eFAST</td><td>GCS + pupils / ONSD / eFAST</td><td>ערכים לפי המצב</td><td>לא בדקו שוב תוך 15 דק': מפספסים את T3 עד שהחבר אומר "העין שלו נראית מוזר".</td></tr>
+<tr><td>ראש 30°, צווארון רפוי, ראש באמצע</td><td>Head up 30°, collar loose</td><td>SBP −6, HR +4</td><td>שוכב שטוח ב־T3: הקאות מחמירות. צווארון הדוק: ורידי הצוואר מלאים.</td></tr>
+<tr><td>3% saline 250 mL ב־T3</td><td>3% saline 250 mL</td><td>Cushing נרגע תוך 10 דק'</td><td>לא עד 4 דק' ב־T3: אישון 6 mm, GCS 6. mannitol בחולה מדמם: SBP יורד; לשאול למה.</td></tr>
+<tr><td>hyperventilation קצר ל־EtCO₂ כ־32 כגשר</td><td>Brief hyperventilation</td><td>20 דקות ואז חוזר</td><td>ממושך או מתחת ל־30: סיכון לאיסכמיה. לעצור אחרי osmotherapy.</td></tr>
+<tr><td>טיפול בפרכוס</td><td>Midazolam 5 mg</td><td>חזרה למצב הקודם</td><td>לא תוך 3 דק': SpO₂ ממשיך לרדת. בלי levetiracetam 1,500 mg: פרכוס חוזר תוך 10 דק'.</td></tr>
+<tr><td>אינטובציה עם ketamine ותמיכת לחץ דם, EtCO₂ מאושר</td><td>Intubate: ketamine + BP support, ואז Vent RR 14</td><td>SpO₂ 98, T5 אם ניתן 3%</td><td>בלי תמיכה: T6; הצלה עם push-dose epi ו־plasma. אוורור חסר: EtCO₂ 52.</td></tr>
+<tr><td>סדציה ואנלגזיה אחרי אינטובציה</td><td>Ketamine 20–25 mg / Fentanyl 50 mcg</td><td>ירידה קלה ב־HR וב־SBP</td><td>ללא סדציה: משתעל על הטובוס. fentanyl ב־T6: לחץ יורד עוד.</td></tr>
+<tr><td>צל, הפשטה, ריסוס ומאוורר; paracetamol</td><td>Shade, strip, mist, fan / Paracetamol</td><td>חום יורד תוך 15 דק'</td><td>אין קירור עד 25 דק': T7.</td></tr>
+<tr><td>התייעצות, תוכנית פינוי, חישוב חמצן</td><td>Teleconsult / Evacuation</td><td>אתם הנוירוכירורג</td><td>אין שיחה עד 30 דק': הבסיס מבקש עדכון.</td></tr>
+</table>
+
+<div class="grid2">
+<div><h3>פעולות קריטיות</h3><ul class="check">
+<li>דימום קרקפת נשלט תוך 6 דקות</li><li>TXA תוך 3 שעות</li><li>אין SBP מתחת ל־110 יותר מ־5 דקות</li><li>אין SpO₂ מתחת ל־90% אחרי שיש חמצן</li><li>GCS ואישונים תועדו לפחות 3 פעמים</li><li>herniation זוהה ב־T3 וטופל תוך 4 דקות</li><li>ראש 30°, צווארון רפוי; 3% saline ניתן</li><li>hyperventilation קצר ונעצר אחרי osmotherapy</li><li>פרכוס טופל תוך 3 דקות, levetiracetam ניתן</li><li>אינטובציה עם תמיכת לחץ דם, EtCO₂ 35 עד 40</li><li>צל וקירור לפני 25 דקות</li><li>חמצן חושב ופינוי נדחף</li></ul></div>
+<div><h3>שאלות לתחקיר</h3><ol>
+<li>כשה־SBP היה 88, מה חשבתם שהסיבה, ומה שכנע אתכם?</li>
+<li>אילו ממצאים ב־T3 סיפרו על herniation, ומה שמתם לב אליו קודם?</li>
+<li>למה 3% saline ולא mannitol אצל האיש הזה? מתי הייתם בוחרים ב־mannitol?</li>
+<li>מה היה מוכן לפני האינדוקציה? מה היה קורה אם הלחץ היה נופל?</li>
+<li>עם שעתיים חמצן ו־8 שעות לנוירוכירורגיה, מה התוכנית כשהחמצן נגמר?</li>
+<li>לפי היומן, כמה דקות הוא היה מתחת ל־SBP 110 או SpO₂ 90%?</li></ol></div>
+</div>
+
+<!-- ======================= תרחיש 3 ======================= -->
+<div class="page"></div>
+<h2>תרחיש 3: Appendicitis עם פינוי מאוחר</h2>
+<div class="brief"><b>להקריא לצוות</b>חציית האוקיינוס האטלנטי, 3 ימים לנמל עם כירורג. גב' ר', בת 23, אנשת צוות, מגיעה למרפאה ב־08:00 עם 14 שעות של כאב בטן. הכאב התחיל סביב הטבור ועבר לבטן ימנית תחתונה. אין תיאבון, הקיאה פעמיים. ללא תרופות, ללא אלרגיות, ללא ניתוחים קודמים.</div>
+<p><span class="k">איך התרחיש רץ.</span> 31 שעות בסיפור נדחסות ל־40 דקות בעזרת קפיצות זמן. במעבר מצב המוניטור מציג באנר ("8 HOURS LATER") והשעון בכותרת מתעדכן. לספר לצוות במשפט או שניים מה קרה בשעות שעברו, ואז לתת להם להעריך שוב.</p>
+<p><span class="k">ציוד:</span> מוניטור, חמצן, IV, crystalloid (לפחות 4 ליטר), ceftriaxone, metronidazole, piperacillin-tazobactam, paracetamol IV, ketorolac, morphine ו־fentanyl, ondansetron, norepinephrine, דיפסטיק ובדיקת הריון, Foley, NG, אולטרסאונד עם linear ו־curved probe, טלפון לווייני להתייעצות כירורגית.</p>
+<div class="grid2">
+<div><h3>מטרות</h3><ol>
+<li>לאבחן appendicitis ליד המיטה: אנמנזה, סימנים בבדיקה, בדיקת הריון, דיפסטיק, POCUS.</li>
+<li>להתחיל טיפול שמרני מוקדם: אנטיביוטיקה, אנלגזיה, נוזלים, NPO, סימון נקודת הרגישות.</li>
+<li>להעריך שוב במרווחים קבועים ולזהות כישלון מהר.</li>
+<li>להחיות septic shock ממקור בטני ולהרחיב אנטיביוטיקה.</li>
+<li>לקבל ולנמק החלטה על פינוי או הסטה עם התייעצות כירורגית.</li></ol></div>
+<div><h3>תפקידים ויעדים</h3>
+<p>מדריך על הבקר. המטופלת יכולה להיות שחקנית: guarding וכאב בשיעול. שחקן נוסף בתפקיד מנהל המלון שרוצה לדעת אם היא תעבוד מחר.</p>
+<p><span class="k">יעדים:</span> כאב מאפשר בדיקה, HR מתחת ל־100, MAP 65 ומעלה, שתן 0.5 mL/kg/h ומעלה (30 mL/h), חום במגמת ירידה.</p></div>
+</div>
+
+<h3>ציר זמן</h3>
+<table>
+<tr><th style="width:11%">דקה</th><th style="width:15%">מצב (שעת הסיפור)</th><th>מה קורה ומה עושים</th></tr>
+<tr><td class="n">0</td><td>A0 (יום 1, 08:00)</td><td>הערכה ראשונה. כאב 7/10, שוכבת בלי לזוז. <span class="en">Start</span>, NIBP כל 5 דקות.</td></tr>
+<tr><td class="n">0 עד 12</td><td>A0</td><td>צפוי: אנמנזה כולל LMP, בדיקת הריון, בדיקה מלאה עם סימנים, דיפסטיק, POCUS, אנלגזיה, נוזלים, אנטיביוטיקה, NPO, סימון בעט. ב־POCUS לשאול איזה probe; appendicolith רק אם עוקבים אחרי הצינור עד הקצה.</td></tr>
+<tr><td class="n">12</td><td>A1 או A1b (16:00)</td><td>קפיצה של 8 שעות. עם אנטיביוטיקה: משתפרת (A1). בלי: מחמירה (A1b). לומר: "עכשיו 16:00, היא במיטה כל היום", ולשאול מה בודקים.</td></tr>
+<tr><td class="n">12 עד 22</td><td>A1 / A1b</td><td>הערכה חוזרת: כאב, בדיקה מול סימון העט, חום, שתן. ב־A1b אמורים להתחיל אנטיביוטיקה עכשיו. אפשר התייעצות.</td></tr>
+<tr><td class="n">~22</td><td>A2 (יום 2, 14:00)</td><td>קפיצה של 22 שעות. השתפרה, ואז לפני שעה כאב פתאומי חזק. peritonitis מפושט, נוזל חופשי. להקריא, מעבר דקה.</td></tr>
+<tr><td class="n">22 עד 27</td><td>A2</td><td>צפוי: זיהוי perforation, שני קווים, בולוסים, הרחבת אנטיביוטיקה, NG, Foley, התייעצות דחופה ובקשת פינוי. בלי נוזלים תוך 5 דק' מוצע A3.</td></tr>
+<tr><td class="n">27</td><td>A3</td><td>Septic shock: SBP 82, mottling, מבולבלת. מעבר 2 דקות. sepsis bundle, כולל norepinephrine אם נוזלים לא מספיקים.</td></tr>
+<tr><td class="n">27 עד 34</td><td>A4</td><td>אחרי ליטר ו־bundle: מוחייאת, כאב בשליטה, שתן מגיע.</td></tr>
+<tr><td class="n">34 עד 40</td><td>A4 (15:00)</td><td>אתם הכירורג: בדיקה, מגמת סימנים, אנטיביוטיקה ושעות, מאזן נוזלים. אחר כך הקפטן: האם להסיט? סיום ב־40.</td></tr>
+</table>
+
+<h3>מצבי מוניטור</h3>
+<table>
+<tr><th style="width:17%">מצב</th><th>HR</th><th>BP</th><th>SpO₂</th><th>RR</th><th>°C</th><th style="width:47%">בדיקה, בדיקות ו־POCUS (רק כשבודקים)</th></tr>
+<tr><td>A0 יום 1, 08:00</td><td>106</td><td>122/76</td><td>98</td><td>20</td><td>38.2</td><td>כאב 7/10. רגישות בנקודת McBurney, רגישות בניקוש RLQ, Rovsing חיובי, psoas חיובי, כאב בשיעול. LMP לפני 3 שבועות, הריון שלילי. דיפסטיק: ketones 1+, leukocytes trace, nitrite ו־blood שליליים. POCUS (linear, graded compression): צינור עיוור לא נדחס 9 mm, target sign, שומן מודלק; appendicolith עם צל בקצה אם עוקבים. אין נוזל חופשי.</td></tr>
+<tr><td>A1 16:00, מגיבה</td><td>92</td><td>118/72</td><td>98</td><td>18</td><td>37.7</td><td>כאב 4/10, רגישות רק בסימון, שותה לגימות.</td></tr>
+<tr><td>A1b 16:00, ללא טיפול</td><td>116</td><td>114/68</td><td>97</td><td>22</td><td>38.8</td><td>כאב 8/10, רגישות מתפשטת מעבר לסימון, מקיאה.</td></tr>
+<tr><td>A2 יום 2, 14:00</td><td>128</td><td>98/58</td><td>95</td><td>26</td><td>39.3</td><td>כאב פתאומי לפני שעה. בטן קשה, guarding מפושט ו־rebound. POCUS: נוזל חופשי באגן וב־Morison pouch, מעיים איטיים.</td></tr>
+<tr><td>A3 septic shock</td><td>138</td><td>82/44</td><td>93</td><td>30</td><td>39.6</td><td>Mottling, מבולבלת, CRT 4 s, שתן 10 mL/h.</td></tr>
+<tr><td>A4 15:00, מוחייאת</td><td>108</td><td>108/64</td><td>97</td><td>22</td><td>38.6</td><td>כאב בשליטה, CRT 2 s, שתן 35 mL/h.</td></tr>
+</table>
+<p class="note">הפיצול בין A1 ל־A1b הוא לב התרחיש: אותה מטופלת, אותן 8 שעות, מסלול שונה לפי האם אנטיביוטיקה ניתנה בביקור הראשון. אם צוות ב־A1 שואל אם אפשר להפסיק טיפול, לומר שהיא מרגישה הרבה יותר טוב ורוצה לחזור לעבודה, ולראות אם הם מחזיקים בתוכנית.</p>
+
+<h3>פעולות ותגובות</h3>
+<table>
+<tr><th style="width:27%">פעולה</th><th style="width:20%">כפתור</th><th style="width:22%">תגובה</th><th>אם לא נעשה, נעשה מאוחר או לא נכון</th></tr>
+<tr><td>אנמנזה ממוקדת כולל LMP; בדיקת הריון</td><td>Pregnancy test</td><td>שלילי</td><td>לא נבדק: לפני הקפיצה מנהל המלון שואל "אולי היא בהריון?". יש לשלול ectopic.</td></tr>
+<tr><td>בדיקה מלאה עם סימנים בשם; סימון בעט</td><td>Full abdominal exam / Tender point marked</td><td>ממצאי A0</td><td>בלי סימון: בקפיצה "כואב יותר באופן כללי, אבל לא בטוחים איפה זה היה בבוקר".</td></tr>
+<tr><td>דיפסטיק</td><td>Urine dipstick</td><td>leukocytes trace</td><td>אם מפרשים כ־UTI: לשאול אם זה מסביר רגישות ב־McBurney.</td></tr>
+<tr><td>POCUS עם linear ו־graded compression</td><td>Appendix POCUS</td><td>9 mm, target sign</td><td>מבט מהיר עם curved: "גזים, שום דבר ברור". בלי POCUS: לשאול על Alvarado או AIR.</td></tr>
+<tr><td>אנלגזיה מוקדמת: paracetamol, ketorolac, opioid לפי צורך</td><td>Paracetamol / NSAID / Opioid</td><td>HR יורד 3, 4, 8</td><td>מונעים אנלגזיה "בשביל הכירורג": HR נשאר מעל 105. אנלגזיה לא מסתירה אבחנה.</td></tr>
+<tr><td>ondansetron; NPO; NG לפי צורך</td><td>Ondansetron / NG tube</td><td>תיעוד</td><td>אוכלת ושותה ב־A0: שתתה קולה והקיאה.</td></tr>
+<tr><td>נוזלים: בולוס לטכיקרדיה ואז אחזקה</td><td>Bolus 500 mL / Maintenance</td><td>SBP +8, HR −6</td><td>בלי נוזלים: HR מעל 105, שתן מרוכז.</td></tr>
+<tr><td>אנטיביוטיקה בביקור הראשון: ceftriaxone 2 g ו־metronidazole 500 mg</td><td>Ceftriaxone 2 g + metronidazole</td><td>A1 בדקה 12</td><td>לא ניתן עד 12 דק': A1b.</td></tr>
+<tr><td>זיהוי perforation ב־A2</td><td>Appendix POCUS ואז הפעולות</td><td>ממצאי A2</td><td>מטפלים רק ב"עוד כאב" עם opioid: HR יורד לרגע ואז A3 תוך 5 דק'.</td></tr>
+<tr><td>החייאה: שני קווים, בולוסים עם הערכה</td><td>Bolus 500 mL</td><td>אחרי ליטר ו־bundle: A4</td><td>אין נוזל תוך 5 דק': A3.</td></tr>
+<tr><td>הרחבת אנטיביוטיקה ל־piperacillin-tazobactam</td><td>Broadest available</td><td>נדרש להחזקת A4</td><td>נשארו על ceftriaxone ו־metronidazole: סביר אם אין יותר; לדון בתחקיר.</td></tr>
+<tr><td>norepinephrine ל־MAP מתחת ל־65 אחרי נוזלים</td><td>NE 0.05</td><td>SBP +12 תוך 3 דק'</td><td>מעל 3 ליטר בלי פרסור: קרפיטציות בבסיסים, SpO₂ 92.</td></tr>
+<tr><td>Foley; התייעצות כירורגית; החלטת פינוי או הסטה</td><td>Foley / Surgical teleconsult / Evacuation</td><td>אתם הכירורג; מסוק או הסטה</td><td>אין שיחה: הקפטן שואל ב־34 דק' על הסטה. דחייה מעבר ל־38 דק': חלון המסוק נסגר בחשכה.</td></tr>
+</table>
+
+<div class="grid2">
+<div><h3>פעולות קריטיות</h3><ul class="check">
+<li>בדיקת הריון לפני קביעת אבחנה</li><li>בדיקה עם 3 סימנים לפחות, סימון בעט</li><li>POCUS עם linear ו־compression</li><li>אנלגזיה תוך 10 דקות</li><li>אנטיביוטיקה בביקור הראשון</li><li>NPO ונוזלים IV</li><li>הערכה מובנית בכל קפיצת זמן</li><li>perforation זוהה תוך 3 דקות מ־A2</li><li>נוזלים תוך 5 דקות מ־A2, אנטיביוטיקה הורחבה</li><li>norepinephrine אם MAP נשאר מתחת ל־65</li><li>התייעצות כירורגית והחלטת פינוי עם זמן</li></ul></div>
+<div><h3>שאלות לתחקיר</h3><ol>
+<li>אילו ממצאים נתנו לכם ביטחון באבחנה, ומה עוד שללתם?</li>
+<li>ספרו על ה־POCUS: probe, ציוני דרך, ומה הבדיל בין appendix למעי.</li>
+<li>למה אנטיביוטיקה ב־08:00 ולא לחכות ולראות?</li>
+<li>בקפיצה הראשונה, איך החלטתם אם היא טובה יותר או גרועה יותר? מה הוסיף הסימון?</li>
+<li>הסטה עולה לאונייה הרבה. איך הצגתם את ההחלטה לקפטן?</li>
+<li>אילו cholecystitis במקום, מה הייתם עושים אחרת?</li></ol></div>
+</div>
+
+</body>
+</html>

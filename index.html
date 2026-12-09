@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PFC Sim Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and calm, like the bedside screen trainees will meet for real.
+   IDEA: a transport patient monitor: black glass, sweeping traces, colour-coded numerics.
+   PICTURE: the live monitor itself fills the screen; the instructor panel slides over it.
+   COLOUR and TYPE: black ground; ECG green, SpO2 cyan, CO2 yellow, NIBP rose, temp white; Barlow Condensed numerics, Barlow labels.
+   LAYOUT: waveforms left, numerics right on an iPad in landscape; stacked on a phone; panel 440px from the right. */
+:root{color-scheme:dark;--bg:#000;--ink:#e9edf2;--mut:#8a93a3;--ecg:#39e27c;--spo2:#3fd0f0;--co2:#f3d23c;--nibp:#ff7a8a;--temp:#e9edf2;--pan:#12161d;--pan2:#1b212b;--line:#2a3240;--acc:#e0b39e;--warn:#ffb020;--bad:#ff3b3b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+.mon{display:grid;grid-template-rows:auto auto 1fr;height:100%;gap:6px;padding:8px 10px}
+.top{display:flex;align-items:center;gap:14px;font-family:'Barlow Condensed',sans-serif;font-size:20px;letter-spacing:.3px}
+.top .bed{color:var(--mut)}.top .pt{font-weight:600}
+.top .sp{flex:1}
+#clock{font-size:24px;font-weight:600}
+.tb{background:#151a22;border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:40px;font-family:Barlow,sans-serif;font-size:15px;cursor:pointer}
+.tb.on{border-color:var(--ecg);color:var(--ecg)}
+#alarm{min-height:30px;border-radius:6px;padding:3px 12px;font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:700;letter-spacing:.5px;text-align:center}
+#alarm.a1{background:var(--warn);color:#000}
+#alarm.a2{background:var(--bad);color:#fff;animation:fl 1s steps(2) infinite}
+@keyframes fl{50%{opacity:.55}}
+.main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:10px;min-height:0}
+#waves{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;min-height:0}
+.wv{position:relative;border-bottom:1px solid #161b22;min-height:0}
+.wv canvas{position:absolute;inset:0;width:100%;height:100%}
+.wv span{position:absolute;left:6px;top:2px;font-size:14px;z-index:1;font-family:'Barlow Condensed',sans-serif}
+.nums{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1.15fr 1fr 1fr 1fr;gap:6px;min-height:0}
+.tile{border:1px solid #1d232d;border-radius:8px;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;font-family:'Barlow Condensed',sans-serif}
+.tile .lb{display:flex;justify-content:space-between;font-size:16px;font-weight:600}
+.tile .v{font-size:clamp(36px,5.6vw,78px);font-weight:600;line-height:.95;text-align:right}
+.tile .s{font-size:15px;color:var(--mut);text-align:right}
+#t-hr{color:var(--ecg);grid-column:1/3}
+#t-hr .v{font-size:clamp(52px,8vw,110px)}
+#t-spo2{color:var(--spo2)}#t-etco2{color:var(--co2)}#t-rr{color:var(--co2)}
+#t-nibp{color:var(--nibp);grid-column:1/3;cursor:pointer}
+#t-nibp .v{font-size:clamp(40px,6vw,84px)}
+#t-temp{color:var(--temp)}
+.tile.al1{background:rgba(255,176,32,.16);border-color:var(--warn)}
+.tile.al2{background:rgba(255,59,59,.22);border-color:var(--bad);animation:fl 1s steps(2) infinite}
+#jump{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(18,22,29,.92);border:2px solid var(--acc);color:var(--acc);font:700 clamp(34px,6vw,70px)/1.1 'Barlow Condensed',sans-serif;padding:18px 40px;border-radius:14px;z-index:5;text-align:center}
+/* instructor panel */
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--pan);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .25s ease;z-index:10;overflow-y:auto;padding:14px 16px 40px;padding-top:calc(14px + env(safe-area-inset-top))}
+body.panel #panel{transform:none}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}#alarm.a2,.tile.al2{animation:none}}
+#panel h3{margin:18px 0 8px;font:700 20px 'Barlow Condensed',sans-serif;color:var(--acc)}
+#panel h4{margin:10px 0 6px;font:600 15px Barlow,sans-serif;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pb{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:15px}
+.pb.pri{background:#2e6b47;border-color:#3e8c5d}
+select,input[type=number]{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font-size:16px}
+.states{display:grid;gap:6px}
+.st,.iv{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px;text-align:left;cursor:pointer;font-size:15px}
+.st.on{border-color:var(--acc);background:#2a2320;color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.iv.on{border-color:var(--ecg);color:var(--ecg)}
+.iv.warn{border-color:#7a3a3a}
+.cue{background:var(--pan2);border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.45}
+.sg{display:flex;gap:6px;align-items:center;background:#3a2d12;border:1px solid var(--warn);border-radius:8px;padding:8px;margin-bottom:6px;font-size:15px}
+.sg span{flex:1}.sg button{background:#000;border:1px solid var(--warn);border-radius:6px;padding:6px 10px;min-height:40px;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--pan2);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;margin:0 6px 6px 0;font-size:14px}
+.chip button{background:none;border:0;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer;color:var(--mut)}
+.muted{color:var(--mut);font-size:14px}
+#over{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#over label{display:grid;gap:2px;font-size:13px;color:var(--mut)}
+#over input{width:100%}
+#log{list-style:none;margin:0;padding:0;max-height:220px;overflow-y:auto;font-size:14px}
+#log li{padding:4px 0;border-bottom:1px solid var(--line)}
+#log b{color:var(--acc);font-weight:600;margin-right:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555;margin-right:6px}.dot.ok{background:var(--ecg)}
+.tgl{display:flex;gap:14px;flex-wrap:wrap;font-size:15px}
+.tgl label{display:flex;align-items:center;gap:6px;min-height:40px}
+.tgl input{width:20px;height:20px}
+.code{display:flex;gap:6px;align-items:center;margin-top:6px}.code input{width:110px;font-size:18px;padding:6px;letter-spacing:2px;text-align:center}
+.roles label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.big{font:700 34px 'Barlow Condensed',sans-serif;color:#fff}
+body[data-role=controller] .mon{opacity:.35}
+@media (max-width:760px){
+  body{overflow:auto}
+  .mon{height:auto;min-height:100%}
+  .main{grid-template-columns:1fr}
+  #waves{height:300px}
+  .tile .v{font-size:52px}#t-hr .v{font-size:64px}
+}
+</style>
+<script src="vendor/peerjs.min.js"></script>
+</head>
+<body>
+<div class="mon">
+  <div class="top">
+    <span class="bed" id="bed">BED</span><span class="pt" id="pt"></span>
+    <span class="sp"></span>
+    <span id="clock">--:--</span>
+    <button class="tb" id="sound">Sound off</button>
+    <button class="tb" id="fs">Full screen</button>
+    <button class="tb" id="instr">Instructor</button>
+  </div>
+  <div id="alarm"></div>
+  <div class="main">
+    <div id="waves">
+      <div class="wv"><span style="color:var(--ecg)">II · ECG</span><canvas id="ecg"></canvas></div>
+      <div class="wv"><span style="color:var(--spo2)">Pleth</span><canvas id="pleth"></canvas></div>
+      <div class="wv"><span style="color:var(--co2)">CO₂ · <b id="co2mode">Off</b></span><canvas id="co2"></canvas></div>
+    </div>
+    <div class="nums">
+      <div class="tile" id="t-hr"><div class="lb"><span>HR</span><span>bpm</span></div><div class="v" id="hrv">--</div></div>
+      <div class="tile" id="t-spo2"><div class="lb"><span>SpO₂</span><span>%</span></div><div class="v" id="spo2v">--</div><div class="s" id="prv">PR --</div></div>
+      <div class="tile" id="t-etco2"><div class="lb"><span>EtCO₂</span><span>mmHg</span></div><div class="v" id="co2v">--</div></div>
+      <div class="tile" id="t-nibp"><div class="lb"><span>NIBP · mmHg</span><span id="nibpc">auto</span></div><div class="v"><span id="nibpv">---/---</span></div><div class="s"><span id="mapv">tap to measure</span> <span id="nibpt"></span></div></div>
+      <div class="tile" id="t-rr"><div class="lb"><span>RR</span><span>/min</span></div><div class="v" id="rrv">--</div></div>
+      <div class="tile" id="t-temp"><div class="lb"><span>Temp</span><span>°C</span></div><div class="v" id="tempv">--</div></div>
+    </div>
+  </div>
+</div>
+<div id="jump" hidden></div>
+
+<aside id="panel" aria-label="Instructor panel">
+  <div class="row" style="justify-content:space-between"><span class="big" id="elapsed">00:00</span><span class="muted" id="instate"></span><button class="pb" id="closep">Close</button></div>
+  <div class="row" style="margin-top:8px">
+    <select id="scen" aria-label="Scenario"><option value="sepsis">1 · Septic shock</option><option value="tbi">2 · Severe TBI</option><option value="abdo">3 · Appendicitis</option></select>
+    <button class="pb pri" id="runbtn">Start</button><button class="pb" id="reset">Reset</button>
+  </div>
+  <p class="muted" id="brief"></p>
+  <div id="sugg"></div>
+  <h3>Patient state</h3>
+  <div class="states" id="states"></div>
+  <div class="row" style="margin-top:8px"><label class="muted" for="trans">Transition</label>
+    <select id="trans"><option value="5">Instant</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></div>
+  <h3>Instructor cue</h3>
+  <div class="cue" id="cue"></div>
+  <h3>Interventions</h3>
+  <div class="muted" id="fluids"></div>
+  <div id="ivs"></div>
+  <h4>Active effects</h4>
+  <div id="mods"></div>
+  <h3>Monitor</h3>
+  <div class="row"><button class="pb" id="nibpnow">Measure NIBP</button>
+    <label class="muted" for="cycle">Auto</label><select id="cycle"><option value="0">Manual</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option></select></div>
+  <div class="row" style="margin-top:6px"><label class="muted" for="co2sel">CO₂ sensor</label><select id="co2sel"><option value="off">Off</option><option value="nasal">Nasal</option><option value="et">ETT</option></select></div>
+  <div class="tgl"><label><input type="checkbox" id="ecgon">ECG leads</label><label><input type="checkbox" id="spo2on">SpO₂ probe</label><label><input type="checkbox" id="artif">Motion artifact</label></div>
+  <h4>Manual targets (blank = follow scenario)</h4>
+  <div id="over"></div>
+  <div class="row" style="margin-top:6px"><button class="pb" id="clearov">Clear manual targets</button></div>
+  <h3>Event log</h3>
+  <ul id="log"></ul>
+  <div class="row" style="margin-top:6px"><button class="pb" id="copylog">Copy log</button></div>
+  <h3>Two devices</h3>
+  <p class="muted"><span class="dot" id="linkdot"></span><span id="link"></span></p>
+  <div class="roles">
+    <label><input type="radio" name="role" value="both"> This device: monitor and controls</label>
+    <label><input type="radio" name="role" value="display"> iPad: monitor only (follows a controller)</label>
+    <label><input type="radio" name="role" value="controller"> Phone: controller</label>
+  </div>
+  <div class="code"><label class="muted" for="roomcode">Room code</label><input id="roomcode" inputmode="numeric" maxlength="8" placeholder="e.g. 4821"><button class="pb" id="connect">Connect</button></div>
+  <p class="muted">Open this page on both devices. Set the iPad to “monitor only” and your phone to “controller”, type the same room code on both, and press Connect on each. Both devices need internet; they do not need the same Wi-Fi.</p>
+</aside>
+<script>
+// Scenario library: three single-patient PFC scenarios, 40 minutes each.
+// v = vital targets for a state, SpO2 on room air (oxygen interventions add to it). Modifiers (mod) add deltas (d) or absolute settings (set)
+// with ramp-in (in, s), optional hold (hold, s; null = persistent) and ramp-out (out, s).
+const SCENARIOS = {
+sepsis: {
+  title: 'Septic shock, delayed evacuation',
+  patient: 'Mr. D · 74 y · 82 kg',
+  bed: 'SHIP MED · BED 1',
+  brief: 'Day 9 of a cruise, 30 h from the next port. Wife found him confused in the cabin after 2 days of cough and fever. PMH: hypertension (bisoprolol 5 mg), type 2 diabetes (metformin). Allergies: none. Ship physician reachable by phone; helicopter only if weather clears (6 h or more).',
+  etco2Mode: 'nasal',
+  states: [
+    {id:'s0', name:'S0 · Arrival in medical center', v:{hr:98,sys:96,dia:54,spo2:90,rr:26,etco2:30,temp:39.0},
+     cue:'Confused (GCS 14: E4 V4 M6), hot, flushed. CRT 3 s. Right basal crackles, productive cough. NEWS2 = 13 (RR 3, SpO2 3, SBP 2, HR 1, new confusion 3, temp 1). If asked, i-STAT: lactate 3.8, glucose 228 mg/dL, Na 133, K 4.4, creatinine 1.7, Hb 13.2, pH 7.31, HCO3 17. Dipstick: concentrated, ketones trace, nitrite negative. POCUS: right lower lobe consolidation with air bronchograms; IVC 1.4 cm, collapses >50%; hyperdynamic heart.'},
+    {id:'s1', name:'S1 · Untreated, worsening', v:{hr:106,sys:84,dia:46,spo2:87,rr:30,etco2:27,temp:39.3},
+     cue:'More confused (GCS 13), knees mottled, CRT 4 s, cool hands. Urine 10 mL/h if Foley in. Wife asks what is happening.'},
+    {id:'s2', name:'S2 · After first litre (transient responder)', v:{hr:100,sys:88,dia:50,spo2:88,rr:26,etco2:29,temp:39.1},
+     cue:'BP rises briefly after each bolus, then drifts back. Still confused. Lungs: right basal crackles only. CRT 3 s. Urine 15 mL/h.'},
+    {id:'s3', name:'S3 · Fluid-refractory septic shock', v:{hr:104,sys:82,dia:44,spo2:88,rr:28,etco2:28,temp:39.2},
+     cue:'After ~30 mL/kg (2.5 L). MAP <65. Repeat lactate 4.4 if asked. Fine bibasal crackles beginning. IVC now 2.0 cm, little collapse. Needs vasopressor.'},
+    {id:'s4', name:'S4 · Stabilizing on norepinephrine', v:{hr:92,sys:108,dia:60,spo2:91,rr:22,etco2:33,temp:38.6},
+     cue:'GCS 15, talking. CRT 2 s. Urine 40 mL/h. Lactate at 2 h: 2.9 (falling). Mottling resolving.'},
+    {id:'s5', name:'S5 · Fluid overload (harm branch)', v:{hr:112,sys:92,dia:54,spo2:80,rr:34,etco2:34,temp:39.1},
+     cue:'Bilateral crackles to mid-zones, pink frothy sputum, using accessory muscles. Lung POCUS: diffuse B-lines. Stop fluids, sit up, escalate oxygen, start norepinephrine, prepare airway.'},
+    {id:'s6', name:'S6 · Peri-intubation collapse (harm branch)', v:{hr:128,sys:58,dia:30,spo2:86,rr:16,etco2:22,temp:39.0}, etco2Mode:'et',
+     cue:'Weak central pulse only, ashen. EtCO2 falling with low cardiac output. Rescue: push-dose epinephrine, fluid, start or increase norepinephrine. If not treated within 2 min: pulseless (call it and run ALS).'},
+    {id:'s7', name:'S7 · Pressor line infiltrated (twist)', v:{hr:108,sys:80,dia:44,spo2:89,rr:24,etco2:29,temp:38.6},
+     cue:'Forearm around the IV is swollen, pale and cool; pump shows no occlusion alarm. Pressor not reaching the circulation. Fix: stop infusion, leave cannula to aspirate, mark and elevate, phentolamine if carried, new access (IO), restart.'},
+    {id:'s8', name:'S8 · End state: stable for evacuation', v:{hr:90,sys:112,dia:62,spo2:92,rr:20,etco2:34,temp:38.2},
+     cue:'Stable on norepinephrine ~0.1 mcg/kg/min. Ready for handover call and evacuation planning.'}
+  ],
+  rules: [
+    {in:'s0', after:480, unless:['fluids','abx'], suggest:'s1', text:'8 min without fluids or antibiotics: move to S1'},
+    {fluidsOver:3500, unlessActive:'pressor', suggest:'s5', text:'Over 3.5 L without a vasopressor: consider S5 (overload)'},
+    {fluidsOver:2000, in:'s2', suggest:'s3', text:'About 30 mL/kg given: move to S3 (refractory)'},
+    {in:'s3', activeKey:'pressor', suggest:'s4', text:'Vasopressor running: move to S4'}
+  ],
+  interventions: [
+    {group:'Oxygen', id:'nc', label:'Nasal cannula 4 L', mod:{key:'o2', d:{spo2:4}, in:60}, log:'oxygen'},
+    {group:'Oxygen', id:'nrb', label:'Non-rebreather 15 L', mod:{key:'o2', d:{spo2:7}, in:60}, log:'oxygen'},
+    {group:'Oxygen', id:'hfnc', label:'High-flow 50 L / 60%', mod:{key:'o2', d:{spo2:9, rr:-4}, in:120}, log:'oxygen'},
+    {group:'Fluids', id:'bolus', label:'Bolus 500 mL', fluid:500, mod:{d:{sys:9,dia:4,hr:-4}, in:90, hold:300, out:300}, log:'fluids'},
+    {group:'Fluids', id:'bolus250', label:'Bolus 250 mL', fluid:250, mod:{d:{sys:5,dia:2,hr:-2}, in:60, hold:240, out:240}, log:'fluids'},
+    {group:'Pressors', id:'ne05', label:'NE 0.05 mcg/kg/min', mod:{key:'pressor', d:{sys:12,dia:6,hr:2}, in:180}, log:'pressor'},
+    {group:'Pressors', id:'ne10', label:'NE 0.1', mod:{key:'pressor', d:{sys:20,dia:10,hr:4}, in:180}, log:'pressor'},
+    {group:'Pressors', id:'ne20', label:'NE 0.2', mod:{key:'pressor', d:{sys:28,dia:14,hr:8}, in:180}, log:'pressor'},
+    {group:'Pressors', id:'epiinf', label:'Epinephrine 0.05', mod:{key:'pressor', d:{sys:18,dia:6,hr:14}, in:180}, log:'pressor'},
+    {group:'Pressors', id:'pushepi', label:'Push-dose epi 10 mcg', mod:{d:{sys:20,dia:8,hr:10}, in:30, hold:120, out:180}, log:'pushepi'},
+    {group:'Pressors', id:'stoppress', label:'Stop pressor', remove:'pressor', log:'pressor-stop'},
+    {group:'Airway', id:'rsiok', label:'Intubate: pressor on, push-dose ready', mod:{key:'airway', set:{spo2:97,rr:16,etco2:36}, d:{sys:-10}, in:60}, etco2Mode:'et', log:'intubation'},
+    {group:'Airway', id:'rsibad', label:'Intubate: no BP support', goto:'s6', mod:{key:'airway', set:{rr:16}, in:30}, etco2Mode:'et', log:'intubation'},
+    {group:'Drugs', id:'para', label:'Paracetamol 1 g', mod:{key:'para', d:{temp:-0.7,hr:-3}, in:900}, log:'paracetamol'},
+    {group:'Drugs', id:'abx', label:'Antibiotics given', log:'abx'},
+    {group:'Drugs', id:'hydro', label:'Hydrocortisone 50 mg', log:'steroid'},
+    {group:'Actions', id:'cultures', label:'Blood cultures', log:'cultures'},
+    {group:'Actions', id:'news', label:'NEWS2 / sepsis called', log:'recognition'},
+    {group:'Actions', id:'lactate', label:'Lactate / i-STAT', log:'lactate'},
+    {group:'Actions', id:'pocus', label:'POCUS done', log:'pocus'},
+    {group:'Actions', id:'foley', label:'Foley + hourly urine', log:'foley'},
+    {group:'Actions', id:'tele', label:'Telemedicine call', log:'telemed'},
+    {group:'Actions', id:'evac', label:'Evacuation requested', log:'evac'},
+    {group:'Actions', id:'balance', label:'Fluid balance stated', log:'balance'}
+  ]
+},
+tbi: {
+  title: 'Severe TBI, delayed evacuation',
+  patient: 'Mr. B · 27 y · 80 kg',
+  bed: 'FIELD · CASUALTY 1',
+  brief: 'Desert trek, 38 °C in the sun. Fell about 4 m from a rock ledge, struck the left side of his head. Witnessed loss of consciousness for about 2 min. Nearest neurosurgery 8 h by road; helicopter grounded by a sandstorm, earliest 6 h. Kit: monitor with capnography, O2 cylinder (about 2 h at 10 L/min), BVM with PEEP valve, supraglottic airway, tube and laryngoscope, IV and IO, 0.9% saline 2 L, 3% saline 2 × 250 mL, 1 unit freeze-dried plasma, TXA, ketamine, midazolam, fentanyl, levetiracetam, ceftriaxone, paracetamol, handheld ultrasound.',
+  etco2Mode: 'off',
+  states: [
+    {id:'t0', name:'T0 · On scene', v:{hr:108,sys:104,dia:66,spo2:91,rr:22,etco2:36,temp:37.6},
+     cue:'GCS 10 (E2 V3 M5). Pupils 3 mm, equal, reactive. Boggy left temporal swelling with a 6 cm scalp laceration bleeding briskly. Vomited once. Smells of no alcohol. No other external bleeding. Chest clear, abdomen soft, pelvis stable. Neck: cannot assess. Hot ground, no shade yet.'},
+    {id:'t1', name:'T1 · Scalp bleeding uncontrolled', v:{hr:122,sys:88,dia:52,spo2:90,rr:24,etco2:34,temp:37.7},
+     cue:'Dressing soaked; blood pooling under the head. Pale. If asked: eFAST negative. Hypotension here is from the scalp, not the brain.'},
+    {id:'t2', name:'T2 · Basics controlled', v:{hr:96,sys:118,dia:72,spo2:90,rr:18,etco2:37,temp:37.6},
+     cue:'Bleeding controlled, SBP above 110 (SpO2 shown on room air; oxygen adds to it). GCS still 10. Pupils 3 mm equal. ONSD if measured: L 5.6 mm, R 5.4 mm.'},
+    {id:'t3', name:'T3 · Rising ICP', v:{hr:62,sys:158,dia:84,spo2:89,rr:12,etco2:44,temp:37.9},
+     cue:'GCS 7 (E1 V2 M4), vomiting again. LEFT pupil 6 mm, sluggish. Right arm weaker than left. Breathing slow and irregular. ONSD L 6.4 mm, R 6.1 mm. This is impending herniation: airway, head up, 3% saline, brief hyperventilation, call.'},
+    {id:'t4', name:'T4 · Generalized seizure', v:{hr:134,sys:172,dia:96,spo2:84,rr:6,etco2:50,temp:38.0}, artifact:true,
+     cue:'Tonic-clonic seizure, jaw clenched, cyanosed. Continues until midazolam is given; recurs in 10 min if no levetiracetam.'},
+    {id:'t5', name:'T5 · Airway secured, osmotherapy given', v:{hr:84,sys:132,dia:78,spo2:98,rr:14,etco2:38,temp:37.8}, etco2Mode:'et',
+     cue:'Intubated, ventilated. Left pupil 4 mm, sluggish but reactive. ONSD L 5.9 mm. Keep EtCO2 35–45, SBP ≥110, head 30°.'},
+    {id:'t6', name:'T6 · Post-induction hypotension (harm branch)', v:{hr:118,sys:76,dia:40,spo2:90,rr:14,etco2:30,temp:37.8}, etco2Mode:'et',
+     cue:'After induction without BP support. Every minute here is a second hit. Treat: push-dose epinephrine, plasma or saline, reduce sedation.'},
+    {id:'t7', name:'T7 · Hyperthermia (if no shade or cooling)', v:{hr:104,sys:128,dia:74,spo2:92,rr:16,etco2:38,temp:39.0},
+     cue:'Skin hot and dry. Fever raises brain oxygen demand and ICP. Shade, strip, mist and fan, cold packs, paracetamol.'},
+    {id:'t8', name:'T8 · End state: ready for evacuation', v:{hr:80,sys:126,dia:74,spo2:98,rr:14,etco2:38,temp:37.4}, etco2Mode:'et',
+     cue:'Sedated (RASS −2), head 30°, collar loose, EtCO2 38. Pupils L 4 / R 3, reactive. Handover call.'}
+  ],
+  rules: [
+    {in:'t0', after:360, unless:['bleed'], suggest:'t1', text:'6 min without scalp hemorrhage control: move to T1'},
+    {in:'t0', activeKey:'bleed', suggest:'t2', text:'Bleeding controlled early: move to T2'},
+    {in:'t1', activeKey:'bleed', suggest:'t2', text:'Bleeding controlled: move to T2'},
+    {in:'t2', after:420, suggest:'t3', text:'Planned deterioration at ~14 min: move to T3'},
+    {in:'t3', after:300, suggest:'t4', text:'Planned seizure at ~18 min: move to T4'},
+    {in:'t4', after:180, unless:['midaz'], text:'Seizure >3 min without midazolam: SpO2 keeps falling'}
+  ],
+  interventions: [
+    {group:'Bleeding', id:'bleed', label:'Scalp bleeding controlled', mod:{key:'bleed', d:{}, in:1}, log:'bleed'},
+    {group:'Bleeding', id:'txa', label:'TXA 2 g', log:'txa'},
+    {group:'Oxygen', id:'nrb', label:'Non-rebreather 15 L', mod:{key:'o2', d:{spo2:6}, in:60}, log:'oxygen'},
+    {group:'Oxygen', id:'bvm', label:'BVM + PEEP, 10/min', mod:{key:'o2', d:{spo2:8}, set:{rr:10}, in:60}, etco2Mode:'nasal', log:'bvm'},
+    {group:'Circulation', id:'plasma', label:'Plasma 1 unit', mod:{d:{sys:12,dia:6,hr:-8}, in:300}, log:'blood'},
+    {group:'Circulation', id:'saline', label:'0.9% saline 500 mL', fluid:500, mod:{d:{sys:7,dia:3,hr:-4}, in:120, hold:600, out:600}, log:'fluids'},
+    {group:'Circulation', id:'pushepi', label:'Push-dose epi 10 mcg', mod:{d:{sys:20,dia:8,hr:10}, in:30, hold:120, out:180}, log:'pushepi'},
+    {group:'ICP', id:'hob', label:'Head up 30°, collar loose', mod:{key:'hob', d:{sys:-6,hr:4}, in:120}, log:'hob'},
+    {group:'ICP', id:'hts', label:'3% saline 250 mL', fluid:250, mod:{d:{sys:-16,dia:-4,hr:14}, in:600}, log:'hts'},
+    {group:'ICP', id:'mannitol', label:'Mannitol 1 g/kg', mod:{d:{sys:-22,dia:-8,hr:16}, in:600}, log:'mannitol'},
+    {group:'ICP', id:'hypervent', label:'Brief hyperventilation (EtCO2 ~32)', mod:{key:'vent', set:{rr:20,etco2:32}, d:{hr:6,sys:-8}, in:60, hold:1200, out:60}, log:'hyperventilation'},
+    {group:'Airway', id:'rsiok', label:'Intubate: ketamine + BP support', mod:{key:'airway', set:{spo2:98}, d:{sys:-8}, in:60}, etco2Mode:'et', log:'intubation'},
+    {group:'Airway', id:'rsibad', label:'Intubate: no BP support', goto:'t6', etco2Mode:'et', log:'intubation'},
+    {group:'Airway', id:'vent14', label:'Vent RR 14 (EtCO2 ~38)', mod:{key:'vent', set:{rr:14,etco2:38}, in:90}, log:'vent'},
+    {group:'Airway', id:'bagfast', label:'Bagging too fast (RR 30)', mod:{key:'vent', set:{rr:30,etco2:24}, in:60}, log:'overventilation'},
+    {group:'Airway', id:'bagslow', label:'Under-ventilating (RR 8)', mod:{key:'vent', set:{rr:8,etco2:52}, d:{hr:-6,sys:10}, in:120}, log:'underventilation'},
+    {group:'Drugs', id:'midaz', label:'Midazolam 5 mg (ends seizure)', goto:'@prev', mod:{d:{sys:-8,hr:-4}, in:120}, log:'midaz'},
+    {group:'Drugs', id:'lev', label:'Levetiracetam 1,500 mg', log:'levetiracetam'},
+    {group:'Drugs', id:'ketamine', label:'Ketamine 20–25 mg', mod:{d:{hr:-6,sys:-6}, in:120, hold:600, out:300}, log:'analgesia'},
+    {group:'Drugs', id:'fentanyl', label:'Fentanyl 50 mcg', mod:{d:{hr:-8,sys:-10}, in:120, hold:600, out:300}, log:'analgesia'},
+    {group:'Drugs', id:'abx', label:'Ceftriaxone 2 g', log:'abx'},
+    {group:'Cooling', id:'cool', label:'Shade, strip, mist, fan', mod:{key:'cool', d:{temp:-0.9,hr:-6}, in:900}, log:'cooling'},
+    {group:'Cooling', id:'para', label:'Paracetamol 1 g', mod:{key:'para', d:{temp:-0.5}, in:900}, log:'paracetamol'},
+    {group:'Actions', id:'gcs', label:'GCS + pupils recorded', log:'neuro'},
+    {group:'Actions', id:'onsd', label:'ONSD measured', log:'onsd'},
+    {group:'Actions', id:'efast', label:'eFAST done', log:'efast'},
+    {group:'Actions', id:'tele', label:'Teleconsult', log:'telemed'},
+    {group:'Actions', id:'evac', label:'Evacuation pushed', log:'evac'}
+  ]
+},
+abdo: {
+  title: 'Appendicitis, delayed evacuation',
+  patient: 'Ms. R · 23 y · 60 kg',
+  bed: 'CREW CLINIC · BED 2',
+  brief: 'Crew member on a transatlantic crossing, 3 days from a port with surgery. 14 h of pain that began around the navel and moved to the right lower abdomen; no appetite, vomited twice. Not on medication, no allergies, no previous surgery. The scenario uses time jumps: the monitor shows the clock of the patient’s story.',
+  etco2Mode: 'off',
+  states: [
+    {id:'a0', name:'A0 · Day 1, 08:00 · First assessment', clock:'DAY 1 · 08:00', v:{hr:106,sys:122,dia:76,spo2:98,rr:20,etco2:35,temp:38.2},
+     cue:'Pain 7/10, lying still. McBurney tenderness, percussion tenderness RLQ, Rovsing +, psoas +, cough pain +. LMP 3 weeks ago; pregnancy test NEGATIVE (only if asked). Dipstick: ketones 1+, leukocytes trace, nitrite negative, blood negative. POCUS (linear, graded compression): non-compressible blind-ending tube 9 mm, target sign, bright inflamed fat; if they trace to the tip: APPENDICOLITH with shadow. No free fluid. Gallbladder and kidneys normal.'},
+    {id:'a1', name:'A1 · Day 1, 16:00 · Responding (+8 h)', clock:'DAY 1 · 16:00', jump:'8 HOURS LATER', v:{hr:92,sys:118,dia:72,spo2:98,rr:18,etco2:35,temp:37.7},
+     cue:'Use if antibiotics, analgesia and fluids were given. Pain 4/10, tenderness confined to the pen mark, sipping water.'},
+    {id:'a1b', name:'A1b · Day 1, 16:00 · Not treated (+8 h)', clock:'DAY 1 · 16:00', jump:'8 HOURS LATER', v:{hr:116,sys:114,dia:68,spo2:97,rr:22,etco2:33,temp:38.8},
+     cue:'Use if antibiotics were not given. Pain 8/10, tenderness spreading beyond the mark, vomiting.'},
+    {id:'a2', name:'A2 · Day 2, 14:00 · Sudden worsening (+30 h)', clock:'DAY 2 · 14:00', jump:'NEXT DAY · 30 HOURS', v:{hr:128,sys:98,dia:58,spo2:95,rr:26,etco2:31,temp:39.3},
+     cue:'Was improving, then sudden severe pain 1 h ago. Lying rigid, generalized guarding, rebound. POCUS: free fluid in pelvis and Morison pouch, sluggish bowel. Perforation: nonoperative treatment has failed.'},
+    {id:'a3', name:'A3 · Septic shock (if failure not acted on)', clock:'DAY 2 · 14:20', v:{hr:138,sys:82,dia:44,spo2:93,rr:30,etco2:28,temp:39.6},
+     cue:'Mottled, confused, CRT 4 s, urine 10 mL/h. Run the sepsis bundle.'},
+    {id:'a4', name:'A4 · Day 2, 15:00 · Resuscitated, awaiting evacuation', clock:'DAY 2 · 15:00', v:{hr:108,sys:108,dia:64,spo2:97,rr:22,etco2:33,temp:38.6},
+     cue:'Pain controlled, CRT 2 s, urine 35 mL/h. Helicopter or diversion being arranged.'}
+  ],
+  rules: [
+    {in:'a0', after:720, unless:['abx'], suggest:'a1b', text:'No antibiotics by 12 min: time-jump to A1b'},
+    {in:'a0', after:720, need:['abx'], suggest:'a1', text:'12 min: time-jump to A1'},
+    {in:'a1', after:600, suggest:'a2', text:'~22 min: time-jump to A2 (perforation)'},
+    {in:'a1b', after:600, suggest:'a2', text:'~22 min: time-jump to A2 (perforation)'},
+    {in:'a2', after:300, unless:['fluids'], suggest:'a3', text:'5 min without fluids after perforation: move to A3'},
+    {in:'a2', activeFluids:1000, suggest:'a4', text:'≥1 L given and bundle done: move to A4'}
+  ],
+  interventions: [
+    {group:'Analgesia', id:'para', label:'Paracetamol 1 g IV', mod:{key:'para', d:{temp:-0.5,hr:-3}, in:900}, log:'paracetamol'},
+    {group:'Analgesia', id:'nsaid', label:'Ketorolac / NSAID', mod:{key:'nsaid', d:{hr:-4}, in:300}, log:'nsaid'},
+    {group:'Analgesia', id:'opioid', label:'Opioid (morphine / fentanyl)', mod:{d:{hr:-8,rr:-2}, in:180, hold:1200, out:600}, log:'opioid'},
+    {group:'Analgesia', id:'antiemetic', label:'Ondansetron', log:'antiemetic'},
+    {group:'Fluids', id:'bolus', label:'Bolus 500 mL', fluid:500, mod:{d:{sys:8,dia:4,hr:-6}, in:90, hold:400, out:400}, log:'fluids'},
+    {group:'Fluids', id:'maint', label:'Maintenance running', log:'maintenance'},
+    {group:'Antibiotics', id:'abx', label:'Ceftriaxone 2 g + metronidazole', log:'abx'},
+    {group:'Antibiotics', id:'abxbroad', label:'Broadest available (after perforation)', log:'abx-broad'},
+    {group:'Pressors', id:'ne05', label:'NE 0.05 mcg/kg/min', mod:{key:'pressor', d:{sys:12,dia:6,hr:2}, in:180}, log:'pressor'},
+    {group:'Pressors', id:'stoppress', label:'Stop pressor', remove:'pressor', log:'pressor-stop'},
+    {group:'Oxygen', id:'nc', label:'Nasal cannula 4 L', mod:{key:'o2', d:{spo2:3}, in:60}, log:'oxygen'},
+    {group:'Actions', id:'preg', label:'Pregnancy test', log:'pregnancy-test'},
+    {group:'Actions', id:'dip', label:'Urine dipstick', log:'dipstick'},
+    {group:'Actions', id:'exam', label:'Full abdominal exam', log:'exam'},
+    {group:'Actions', id:'mark', label:'Tender point marked', log:'mark'},
+    {group:'Actions', id:'pocus', label:'Appendix POCUS', log:'pocus'},
+    {group:'Actions', id:'ng', label:'NG tube / nil by mouth', log:'ng'},
+    {group:'Actions', id:'foley', label:'Foley + hourly urine', log:'foley'},
+    {group:'Actions', id:'tele', label:'Surgical teleconsult', log:'telemed'},
+    {group:'Actions', id:'evac', label:'Evacuation / diversion', log:'evac'}
+  ]
+}
+};
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEYS = ['hr','sys','dia','spo2','rr','etco2','temp'];
+const LIM = {hr:[20,220],sys:[30,260],dia:[15,160],spo2:[50,100],rr:[0,60],etco2:[0,90],temp:[33,42]};
+const clamp = (k,v) => Math.min(LIM[k][1], Math.max(LIM[k][0], v));
+const fmtT = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+
+// ---------- simulation state ----------
+let S = null;               // engine state (controller or standalone)
+let remote = null;          // last state heard from a controller (display mode)
+let role = 'both';          // both | controller | display
+let room = null, peers = 0;
+
+function fresh(id){
+  const sc = SCENARIOS[id], st = sc.states[0];
+  return {scen:id, state:st.id, prev:null, stateSince:0, t:0, running:false, transition:60,
+    cur:{...st.v}, mods:[], over:{}, fluids:0, log:[], etco2Mode:st.etco2Mode || sc.etco2Mode,
+    ecgOn:true, spo2On:true, artifact:!!st.artifact, nibp:{sys:null,dia:null,at:null,measuring:0}, cycle:300, lastCycle:0,
+    jump:st.jump||null, jumpAt:-99, dismissed:{}};
+}
+function scen(){ return SCENARIOS[S.scen]; }
+function stateObj(id){ return scen().states.find(x => x.id === (id || S.state)); }
+
+function envelope(m, t){
+  const a = t - m.at; if (a < 0) return 0;
+  const up = Math.min(1, a / Math.max(1, m.in || 1));
+  if (m.hold == null) return up;
+  const downStart = (m.in || 1) + m.hold;
+  if (a <= downStart) return up;
+  return Math.max(0, 1 - (a - downStart) / Math.max(1, m.out || 1));
+}
+function targets(){
+  const st = stateObj(); const tg = {...st.v};
+  for (const m of S.mods){
+    const f = envelope(m, S.t); if (!f) continue;
+    if (m.set) for (const k in m.set) tg[k] = tg[k] + (m.set[k] - tg[k]) * f;
+    if (m.d) for (const k in m.d) tg[k] += m.d[k] * f;
+  }
+  for (const k in S.over) if (S.over[k] != null) tg[k] = S.over[k];
+  KEYS.forEach(k => tg[k] = clamp(k, tg[k]));
+  return tg;
+}
+function step(dt){
+  if (!S.running) return;
+  S.t += dt;
+  // expire finished transient modifiers
+  S.mods = S.mods.filter(m => m.hold == null || S.t - m.at < (m.in||1) + m.hold + (m.out||1) + 1);
+  const tg = targets(), tau = Math.max(1, S.transition / 4);
+  for (const k of KEYS) S.cur[k] += (tg[k] - S.cur[k]) * (1 - Math.exp(-dt / tau));
+  // NIBP cycle
+  if (S.nibp.measuring > 0){ S.nibp.measuring -= dt; if (S.nibp.measuring <= 0) finishNibp(); }
+  else if (S.cycle && S.t - S.lastCycle >= S.cycle) startNibp();
+}
+function startNibp(){ if (S.nibp.measuring > 0) return; S.nibp.measuring = 18; S.lastCycle = S.t; }
+function finishNibp(){
+  S.nibp = {sys:Math.round(S.cur.sys + rnd(3)), dia:Math.round(S.cur.dia + rnd(2)), at:Date.now(), measuring:0};
+}
+const rnd = a => (Math.random() * 2 - 1) * a;
+
+function setState(id, why){
+  if (id === '@prev') id = S.prev || scen().states[0].id;
+  const st = stateObj(id); if (!st) return;
+  if (S.state !== id) S.prev = S.state;
+  S.state = id; S.stateSince = S.t; S.artifact = !!st.artifact;
+  if (st.etco2Mode) S.etco2Mode = st.etco2Mode;
+  if (st.jump){ S.jump = st.jump; S.jumpAt = S.t; }
+  addLog('→ ' + st.name + (why ? ' (' + why + ')' : ''));
+  if (!S.running) { S.cur = {...targets()}; }
+  save(); renderControls();
+}
+function act(iv){
+  const sc = scen();
+  if (iv.remove) S.mods = S.mods.filter(m => m.key !== iv.remove);
+  if (iv.mod){
+    const m = {...iv.mod, at:S.t, id:iv.id, label:iv.label};
+    if (m.key) S.mods = S.mods.filter(x => x.key !== m.key);
+    S.mods.push(m);
+  }
+  if (iv.fluid) S.fluids += iv.fluid;
+  if (iv.etco2Mode) S.etco2Mode = iv.etco2Mode;
+  addLog(iv.label, iv.log);
+  if (iv.goto) setState(iv.goto, iv.label);
+  save(); renderControls();
+}
+function addLog(text, tag){ S.log.push({t:S.t, text, tag:tag||null}); }
+function hasLog(tag){ return S.log.some(l => l.tag === tag); }
+function activeKey(k){ return S.mods.some(m => m.key === k); }
+
+function suggestions(){
+  const out = [];
+  for (const [i, r] of (scen().rules || []).entries()){
+    if (r.in && r.in !== S.state) continue;
+    if (r.after && S.t - S.stateSince < r.after) continue;
+    if (r.unless && r.unless.some(hasLog)) continue;
+    if (r.need && !r.need.every(hasLog)) continue;
+    if (r.activeKey && !activeKey(r.activeKey)) continue;
+    if (r.unlessActive && activeKey(r.unlessActive)) continue;
+    if (r.fluidsOver && S.fluids < r.fluidsOver) continue;
+    if (r.activeFluids && S.fluids < r.activeFluids) continue;
+    if (r.suggest === S.state) continue;
+    if (S.dismissed[S.state + i]) continue;
+    out.push({...r, i});
+  }
+  return out;
+}
+
+// ---------- persistence ----------
+function save(){ try { localStorage.setItem('pfcsim', JSON.stringify(S)); } catch(e){} }
+function load(){ try { const j = JSON.parse(localStorage.getItem('pfcsim')); if (j && SCENARIOS[j.scen]) return j; } catch(e){} return null; }
+
+// ---------- what the monitor shows ----------
+let shown = {hr:0,sys:0,dia:0,spo2:0,rr:0,etco2:0,temp:0};
+function snapshot(){
+  const c = S.cur;
+  return {v:{hr:c.hr,sys:c.sys,dia:c.dia,spo2:c.spo2,rr:c.rr,etco2:c.etco2,temp:c.temp},
+    nibp:S.nibp, etco2Mode:S.etco2Mode, ecgOn:S.ecgOn, spo2On:S.spo2On, artifact:S.artifact,
+    bed:scen().bed, patient:scen().patient, clock:stateObj().clock||null, jump:(S.t - S.jumpAt < 8) ? S.jump : null,
+    t:S.t, running:S.running};
+}
+function view(){ return (role === 'display' && remote && Date.now() - remote.heard < 6000) ? remote.snap : snapshot(); }
+
+// ---------- waveforms ----------
+const waves = [
+  {id:'ecg', color:'#39e27c', label:'II', pos:0},
+  {id:'pleth', color:'#3fd0f0', label:'Pleth', pos:0},
+  {id:'co2', color:'#f3d23c', label:'CO₂', pos:0}];
+let beatPhase = 0, breathPhase = 0;
+function ecgShape(p){ // p in [0,1) of a beat
+  const g = (c, w, a) => a * Math.exp(-((p - c) ** 2) / (2 * w * w));
+  return g(0.12,0.025,0.12) - g(0.245,0.008,0.12) + g(0.26,0.01,1.0) - g(0.28,0.01,0.25) + g(0.48,0.045,0.3);
+}
+function plethShape(p){
+  const g = (c, w, a) => a * Math.exp(-((p - c) ** 2) / (2 * w * w));
+  return g(0.25,0.07,1) + g(0.5,0.06,0.35) + 0.05;
+}
+function co2Shape(p, ie){ // ie: fraction of cycle that is expiration plateau
+  if (p < 0.08) return p / 0.08 * 0.9;
+  if (p < ie) return 0.9 + (p - 0.08) / (ie - 0.08) * 0.1;
+  if (p < ie + 0.05) return 1 - (p - ie) / 0.05;
+  return 0;
+}
+function drawWaves(dt){
+  const v = view(), hr = Math.max(20, v.v.hr), rr = Math.max(0, v.v.rr);
+  beatPhase += dt * hr / 60; breathPhase += dt * (rr || 0.0001) / 60;
+  const map = (v.v.sys + 2 * v.v.dia) / 3;
+  const perf = Math.max(0.15, Math.min(1, (map - 35) / 45));
+  for (const w of waves){
+    const cv = document.getElementById(w.id); if (!cv) continue;
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const pxs = W / 6; // 6 s per sweep
+    const n = Math.max(1, Math.round(pxs * dt));
+    for (let i = 0; i < n; i++){
+      const x = Math.floor(w.pos);
+      const frac = i / n, bp = (beatPhase - dt * (1 - frac) * hr / 60), rp = (breathPhase - dt * (1 - frac) * rr / 60);
+      let y = null;
+      if (w.id === 'ecg' && v.ecgOn) y = 0.62 - ecgShape(((bp % 1) + 1) % 1) * 0.5 + (v.artifact ? rnd(0.18) : rnd(0.006));
+      if (w.id === 'pleth' && v.spo2On) y = 0.85 - plethShape((((bp - 0.15) % 1) + 1) % 1) * 0.62 * perf + (v.artifact ? rnd(0.12) : 0);
+      if (w.id === 'co2' && v.etco2Mode !== 'off' && rr > 0){
+        const amp = Math.min(1, v.v.etco2 / 60) * (v.etco2Mode === 'nasal' ? 0.8 : 1);
+        y = 0.9 - co2Shape(((rp % 1) + 1) % 1, 0.55) * 0.8 * amp;
+      }
+      ctx.fillStyle = '#000'; ctx.fillRect(x, 0, 14, H);
+      if (y == null){ if (x % 40 < 20){ ctx.fillStyle = '#333'; ctx.fillRect(x, H * 0.6, 1, 2); } }
+      else {
+        const py = y * H;
+        ctx.strokeStyle = w.color; ctx.lineWidth = 2.2 * devicePixelRatio; ctx.beginPath();
+        ctx.moveTo(x - 1, w.last == null ? py : w.last); ctx.lineTo(x, py); ctx.stroke(); w.last = py;
+      }
+      w.pos = (w.pos + 1) % W; if (w.pos < 1) w.last = null;
+    }
+  }
+}
+function sizeCanvases(){
+  for (const w of waves){
+    const cv = document.getElementById(w.id); if (!cv) continue;
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.max(10, Math.round(r.width * devicePixelRatio)); cv.height = Math.max(10, Math.round(r.height * devicePixelRatio));
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); w.pos = 0; w.last = null;
+  }
+}
+const ro = new ResizeObserver(sizeCanvases); ro.observe(document.getElementById('waves'));
+
+// ---------- numerics and alarms ----------
+function alarms(v){
+  const a = [], x = v.v, map = v.nibp.sys ? (v.nibp.sys + 2 * v.nibp.dia) / 3 : null;
+  if (v.ecgOn){ if (x.hr > 140 || x.hr < 40) a.push(['HR ' + (x.hr > 140 ? 'HIGH' : 'LOW'), 2, 'hr']); else if (x.hr > 120 || x.hr < 50) a.push(['HR ' + (x.hr > 120 ? 'HIGH' : 'LOW'), 1, 'hr']); }
+  if (v.spo2On){ if (x.spo2 < 85) a.push(['SpO₂ LOW', 2, 'spo2']); else if (x.spo2 < 90) a.push(['SpO₂ LOW', 1, 'spo2']); }
+  if (v.nibp.sys){ if (v.nibp.sys < 80 || map < 55) a.push(['NIBP LOW', 2, 'nibp']); else if (v.nibp.sys < 90 || map < 65) a.push(['NIBP LOW', 1, 'nibp']); else if (v.nibp.sys > 160) a.push(['NIBP HIGH', 1, 'nibp']); }
+  if (v.etco2Mode !== 'off'){
+    if (x.rr < 8 || x.rr > 30) a.push(['RR ' + (x.rr > 30 ? 'HIGH' : 'LOW'), 1, 'rr']);
+    if (v.etco2Mode === 'et' && (x.etco2 < 30 || x.etco2 > 50)) a.push(['EtCO₂ ' + (x.etco2 > 50 ? 'HIGH' : 'LOW'), x.etco2 < 20 ? 2 : 1, 'etco2']);
+  }
+  if (x.temp >= 38.5) a.push(['TEMP HIGH', 1, 'temp']);
+  return a;
+}
+let lastNum = 0, alarmList = [];
+function renderNumbers(force){
+  const now = performance.now(); if (!force && now - lastNum < 1000) return; lastNum = now;
+  const v = view(), x = v.v;
+  for (const k of KEYS){ const j = k === 'temp' ? 0.03 : (k === 'spo2' ? (Math.random() < 0.15 ? 1 : 0) * Math.sign(rnd(1)) : rnd(k === 'hr' ? 1.2 : 0.6)); shown[k] = x[k] + j; }
+  $('#hrv').textContent = v.ecgOn ? Math.round(shown.hr) : '---';
+  $('#spo2v').textContent = v.spo2On ? Math.round(Math.min(100, shown.spo2)) : '--';
+  $('#prv').textContent = v.spo2On ? 'PR ' + Math.round(shown.hr) : 'PR --';
+  const co2on = v.etco2Mode !== 'off';
+  $('#co2v').textContent = co2on ? Math.round(shown.etco2) : '--';
+  $('#rrv').textContent = co2on ? Math.max(0, Math.round(shown.rr)) : '--';
+  $('#co2mode').textContent = v.etco2Mode === 'et' ? 'ETT' : (v.etco2Mode === 'nasal' ? 'Nasal' : 'Off');
+  $('#tempv').textContent = shown.temp.toFixed(1);
+  const n = v.nibp;
+  if (n.measuring > 0){ $('#nibpv').textContent = '---/---'; $('#mapv').textContent = 'measuring…'; }
+  else if (n.sys){ $('#nibpv').textContent = n.sys + '/' + n.dia; $('#mapv').textContent = '(' + Math.round((n.sys + 2 * n.dia) / 3) + ')'; }
+  else { $('#nibpv').textContent = '---/---'; $('#mapv').textContent = 'tap to measure'; }
+  $('#nibpt').textContent = n.at && !(n.measuring > 0) ? new Date(n.at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
+  $('#nibpc').textContent = S.cycle ? 'auto ' + Math.round(S.cycle / 60) + ' min' : 'manual';
+  $('#bed').textContent = v.bed; $('#pt').textContent = v.patient;
+  $('#clock').textContent = v.clock || new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const jb = $('#jump'); if (v.jump){ jb.textContent = v.jump; jb.hidden = false; } else jb.hidden = true;
+  alarmList = alarms(v);
+  document.querySelectorAll('.tile').forEach(t => t.classList.remove('al1','al2'));
+  for (const [, lvl, k] of alarmList){ const t = document.getElementById('t-' + k); if (t) t.classList.add(lvl === 2 ? 'al2' : 'al1'); }
+  const top = alarmList.sort((a, b) => b[1] - a[1])[0];
+  const ab = $('#alarm'); ab.textContent = top ? alarmList.map(a => a[0]).join('  ·  ') : ''; ab.className = top ? (top[1] === 2 ? 'a2' : 'a1') : '';
+}
+
+// ---------- sound ----------
+let actx = null, soundOn = false, lastAlarmSound = 0, lastBeat = 0;
+function tone(f, d, vol){
+  if (!actx) return; const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = f; o.type = 'sine'; g.gain.value = vol; o.connect(g); g.connect(actx.destination);
+  const t0 = actx.currentTime; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.start(t0); o.stop(t0 + d + 0.02);
+}
+function sounds(){
+  if (!soundOn || !actx) return;
+  const v = view();
+  if (v.spo2On && v.ecgOn && Math.floor(beatPhase) !== lastBeat){ lastBeat = Math.floor(beatPhase); tone(440 + (Math.min(100, v.v.spo2) - 70) * 12, 0.06, 0.05); }
+  const now = performance.now(), top = alarmList[0];
+  if (top && now - lastAlarmSound > (top[1] === 2 ? 4000 : 9000)){
+    lastAlarmSound = now; const n = top[1] === 2 ? 3 : 2;
+    for (let i = 0; i < n; i++) setTimeout(() => tone(top[1] === 2 ? 960 : 660, 0.16, 0.12), i * 220);
+  }
+}
+
+// ---------- instructor controls ----------
+function renderControls(){
+  if (!S) return; const sc = scen();
+  $('#scen').value = S.scen;
+  $('#brief').textContent = sc.brief;
+  $('#runbtn').textContent = S.running ? 'Pause' : (S.t > 0 ? 'Resume' : 'Start');
+  $('#states').innerHTML = sc.states.map(s => `<button class="st${s.id === S.state ? ' on' : ''}" data-st="${esc(s.id)}">${esc(s.name)}</button>`).join('');
+  const st = stateObj();
+  $('#cue').innerHTML = `<b>${esc(st.name)}</b><br>${esc(st.cue)}`;
+  const groups = [...new Set(sc.interventions.map(i => i.group))];
+  $('#ivs').innerHTML = groups.map(g => `<div class="grp"><h4>${esc(g)}</h4><div class="btns">${
+    sc.interventions.filter(i => i.group === g).map(i => {
+      const on = (i.mod && i.mod.key && S.mods.some(m => m.key === i.mod.key && m.id === i.id)) || (!i.mod && !i.goto && !i.remove && hasLog(i.log));
+      return `<button class="iv${on ? ' on' : ''}${i.goto && i.goto !== '@prev' ? ' warn' : ''}" data-iv="${esc(i.id)}">${esc(i.label)}</button>`;
+    }).join('')}</div></div>`).join('');
+  $('#mods').innerHTML = S.mods.length ? S.mods.map((m, k) => `<span class="chip">${esc(m.label)}<button data-rm="${k}" aria-label="Remove">×</button></span>`).join('') : '<span class="muted">None</span>';
+  $('#fluids').textContent = S.fluids ? S.fluids + ' mL given' : '0 mL given';
+  const sg = suggestions();
+  $('#sugg').innerHTML = sg.map(r => `<div class="sg"><span>${esc(r.text)}</span>${r.suggest ? `<button data-go="${esc(r.suggest)}">Go</button>` : ''}<button data-dis="${r.i}">Dismiss</button></div>`).join('');
+  $('#log').innerHTML = S.log.slice().reverse().map(l => `<li><b>${fmtT(l.t)}</b> ${esc(l.text)}</li>`).join('');
+  $('#trans').value = String(S.transition); $('#cycle').value = String(S.cycle);
+  $('#co2sel').value = S.etco2Mode; $('#ecgon').checked = S.ecgOn; $('#spo2on').checked = S.spo2On; $('#artif').checked = S.artifact;
+  const tg = targets();
+  $('#over').innerHTML = KEYS.map(k => `<label>${k === 'spo2' ? 'SpO₂' : k === 'etco2' ? 'EtCO₂' : k.toUpperCase()}<input type="number" inputmode="decimal" step="${k === 'temp' ? 0.1 : 1}" data-ov="${k}" value="${S.over[k] != null ? S.over[k] : ''}" placeholder="${k === 'temp' ? tg[k].toFixed(1) : Math.round(tg[k])}"></label>`).join('');
+}
+function renderTimer(){ if (S) { $('#elapsed').textContent = fmtT(S.t); $('#instate').textContent = 'in state ' + fmtT(S.t - S.stateSince); } }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.st){ setState(b.dataset.st); return; }
+  if (b.dataset.iv){ const iv = scen().interventions.find(i => i.id === b.dataset.iv); if (iv) act(iv); return; }
+  if (b.dataset.rm){ const m = S.mods[+b.dataset.rm]; if (m){ S.mods.splice(+b.dataset.rm, 1); addLog('Removed: ' + m.label); save(); renderControls(); } return; }
+  if (b.dataset.go){ setState(b.dataset.go, 'suggested'); return; }
+  if (b.dataset.dis != null){ S.dismissed[S.state + b.dataset.dis] = 1; save(); renderControls(); return; }
+});
+$('#runbtn').onclick = () => { S.running = !S.running; addLog(S.running ? 'Running' : 'Paused'); save(); renderControls(); };
+$('#reset').onclick = () => { if ($('#reset').dataset.armed){ S = fresh(S.scen); delete $('#reset').dataset.armed; $('#reset').textContent = 'Reset'; save(); renderControls(); } else { $('#reset').dataset.armed = 1; $('#reset').textContent = 'Tap again to reset'; setTimeout(() => { delete $('#reset').dataset.armed; $('#reset').textContent = 'Reset'; }, 3000); } };
+$('#scen').onchange = e => { S = fresh(e.target.value); save(); renderControls(); };
+$('#trans').onchange = e => { S.transition = +e.target.value; save(); };
+$('#cycle').onchange = e => { S.cycle = +e.target.value; S.lastCycle = S.t; save(); };
+$('#co2sel').onchange = e => { S.etco2Mode = e.target.value; addLog('CO₂: ' + e.target.value); save(); };
+$('#ecgon').onchange = e => { S.ecgOn = e.target.checked; save(); };
+$('#spo2on').onchange = e => { S.spo2On = e.target.checked; save(); };
+$('#artif').onchange = e => { S.artifact = e.target.checked; save(); };
+$('#nibpnow').onclick = () => { startNibp(); addLog('NIBP measured'); save(); };
+$('#over').addEventListener('change', e => { const k = e.target.dataset.ov; if (!k) return; const val = e.target.value === '' ? null : +e.target.value; S.over[k] = val; addLog(val == null ? 'Override cleared: ' + k : 'Set ' + k + ' → ' + val); save(); });
+$('#clearov').onclick = () => { S.over = {}; save(); renderControls(); };
+$('#copylog').onclick = async () => { const txt = scen().title + '\n' + S.log.map(l => fmtT(l.t) + '  ' + l.text).join('\n'); try { await navigator.clipboard.writeText(txt); $('#copylog').textContent = 'Copied'; } catch(e){ $('#copylog').textContent = 'Copy failed'; } setTimeout(() => $('#copylog').textContent = 'Copy log', 2000); };
+$('#t-nibp').onclick = () => { if (role === 'display' && room) room.emit('nibp', {req:1}); else { startNibp(); addLog('NIBP measured (monitor)'); } };
+$('#sound').onclick = async () => {
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); await actx.resume(); soundOn = !soundOn; } catch(e){ soundOn = false; }
+  $('#sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('#sound').classList.toggle('on', soundOn);
+};
+$('#fs').onclick = async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch(e){} };
+function openPanel(o){ document.body.classList.toggle('panel', o); if (o) renderControls(); }
+$('#instr').onclick = () => openPanel(!document.body.classList.contains('panel'));
+$('#closep').onclick = () => openPanel(false);
+document.querySelectorAll('input[name=role]').forEach(r => r.onchange = e => { setRole(e.target.value); });
+function setRole(r){
+  role = r; try { localStorage.setItem('pfcsim-role', r); } catch(e){}
+  document.body.dataset.role = r; document.querySelectorAll('input[name=role]').forEach(x => x.checked = x.value === r);
+  if (r === 'controller') openPanel(true);
+  linkStatus();
+}
+function linkStatus(){
+  const live = remote && Date.now() - remote.heard < 6000;
+  $('#link').textContent = !room ? (linkMsg || 'Not linked: this device runs alone') : (linkMsg && peers <= 1) ? linkMsg :
+    role === 'display' ? (live ? 'Showing the controller’s patient' : 'Waiting for a controller… (running locally)') :
+    role === 'controller' ? 'Sending to ' + Math.max(0, peers - 1) + ' other device(s)' : 'Running on this device; ' + Math.max(0, peers - 1) + ' other device(s) open';
+  $('#linkdot').className = live || (role !== 'display' && room) ? 'dot ok' : 'dot';
+}
+
+// ---------- sync between devices ----------
+// Inside Claude the built-in room is used. Elsewhere (e.g. GitHub Pages) devices pair over WebRTC with PeerJS and a room code.
+let linkMsg = '', peerObj = null, retryT = null;
+function attachRoom(r){
+  room = r;
+  room.on('sim', d => { if (role === 'display' && d && d.snap) remote = {snap:d.snap, heard:Date.now()}; });
+  room.on('nibp', () => { if (role !== 'display'){ startNibp(); addLog('NIBP measured (monitor)'); } });
+  room.onPeers(p => { peers = Array.isArray(p) ? p.length : 0; linkStatus(); });
+  linkStatus();
+}
+function peerRoom(code){
+  const host = role !== 'display', id = 'pfcsim-v1-' + code;
+  const handlers = {}, cbs = []; let conns = [];
+  const upd = () => { conns = conns.filter(c => c.open); cbs.forEach(f => f(new Array(conns.length + 1).fill(0))); };
+  const wire = c => {
+    c.on('open', () => { conns.push(c); linkMsg = ''; upd(); });
+    c.on('data', m => { if (m && handlers[m.n]) handlers[m.n](m.d); });
+    c.on('close', upd); c.on('error', upd);
+  };
+  const api = { on:(n,f) => { handlers[n] = f; }, onPeers:f => cbs.push(f),
+    emit:(n,d) => conns.forEach(c => { try { if (c.open) c.send({n,d}); } catch(e){} }) };
+  const pr = host ? new Peer(id) : new Peer();
+  pr.on('connection', wire);
+  const join = () => { if (!conns.length && !pr.destroyed) wire(pr.connect(id, {reliable:true})); };
+  pr.on('open', () => { linkMsg = host ? 'Waiting for the iPad to join room ' + code + '…' : 'Looking for the controller in room ' + code + '…'; if (!host) join(); linkStatus(); });
+  pr.on('error', e => {
+    if (e && e.type === 'unavailable-id') linkMsg = 'Room ' + code + ' already has a controller. Set this device to “monitor only”, or pick another code.';
+    else if (e && e.type === 'peer-unavailable') linkMsg = 'No controller in room ' + code + ' yet. Retrying…';
+    else linkMsg = 'Link problem (' + (e && e.type || 'unknown') + '). Check internet and press Connect again.';
+    linkStatus();
+  });
+  if (!host) { clearInterval(retryT); retryT = setInterval(() => { if (!conns.length) join(); }, 5000); }
+  peerObj = pr; return api;
+}
+function connectCode(){
+  const code = ($('#roomcode').value || '').replace(/\D/g, '');
+  if (code.length < 3){ linkMsg = 'Type a room code of at least 3 digits.'; linkStatus(); return; }
+  try { localStorage.setItem('pfcsim-code', code); } catch(e){}
+  if (typeof Peer === 'undefined'){ linkMsg = 'Pairing library did not load. Check internet and reload.'; linkStatus(); return; }
+  clearInterval(retryT); try { if (peerObj) peerObj.destroy(); } catch(e){}
+  room = null; peers = 0; remote = null;
+  const r = peerRoom(code); attachRoom(r); room = r;
+}
+$('#connect').onclick = connectCode;
+(async () => {
+  try {
+    if (window.claude && window.claude.use) { const r = await window.claude.use('room'); if (r) { attachRoom(r); $('.code').style.display = 'none'; return; } }
+  } catch(e){ room = null; }
+  let c = ''; try { c = localStorage.getItem('pfcsim-code') || ''; } catch(e){}
+  const m = location.hash.match(/^#(?:display|controller)-(\d+)/); if (m) c = m[1];
+  $('#roomcode').value = c;
+  if (m) setTimeout(connectCode, 300);
+})();
+let lastEmit = 0;
+function emit(){
+  if (!room || role === 'display') return; const now = performance.now(); if (now - lastEmit < 1000) return; lastEmit = now;
+  try { room.emit('sim', {snap:snapshot()}); } catch(e){}
+}
+
+// ---------- main loop ----------
+S = load() || fresh('sepsis'); S.running = false;
+let r0 = 'both'; try { r0 = localStorage.getItem('pfcsim-role') || 'both'; } catch(e){}
+if (/^#controller/.test(location.hash)) r0 = 'controller'; if (/^#display/.test(location.hash)) r0 = 'display';
+setRole(r0); renderControls(); sizeCanvases(); renderNumbers(true);
+let last = performance.now(), lastCtl = 0, lastSave = 0;
+function frame(now){
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  step(dt); drawWaves(dt); renderNumbers(); sounds(); emit();
+  if (now - lastCtl > 1000){ lastCtl = now; renderTimer(); if (document.body.classList.contains('panel')) { const sg = $('#sugg'); const before = sg.innerHTML; renderSugg(); } linkStatus(); }
+  if (now - lastSave > 5000){ lastSave = now; save(); }
+  requestAnimationFrame(frame);
+window.__pfcsim = {get S(){ return S; }, step, act, setState, scen, targets};
+}
+function renderSugg(){
+  const sg = suggestions();
+  $('#sugg').innerHTML = sg.map(r => `<div class="sg"><span>${esc(r.text)}</span>${r.suggest ? `<button data-go="${esc(r.suggest)}">Go</button>` : ''}<button data-dis="${r.i}">Dismiss</button></div>`).join('');
+}
+requestAnimationFrame(frame);
+window.__pfcsim = {get S(){ return S; }, step, act, setState, scen, targets};
+}
+
+</script>
+</body>
+</html>
