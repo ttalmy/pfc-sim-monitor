@@ -144,7 +144,7 @@ body[data-role=controller] .mon{opacity:.35}
   <h3>Monitor</h3>
   <div class="row"><button class="pb" id="nibpnow">Measure NIBP</button>
     <label class="muted" for="cycle">Auto</label><select id="cycle"><option value="0">Manual</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option></select></div>
-  <div class="row" style="margin-top:6px"><label class="muted" for="co2sel">CO₂ sensor</label><select id="co2sel"><option value="off">Off</option><option value="nasal">Nasal</option><option value="et">ETT</option></select></div>
+  <div class="row" style="margin-top:6px"><label class="muted" for="co2sel">CO₂ sensor</label><select id="co2sel"><option value="off">Off</option><option value="nasal">Nasal</option><option value="mask">Mask</option><option value="et">ETT</option></select></div>
   <div class="tgl"><label><input type="checkbox" id="ecgon">ECG leads</label><label><input type="checkbox" id="spo2on">SpO₂ probe</label><label><input type="checkbox" id="artif">Motion artifact</label></div>
   <h4>Manual targets (blank = follow scenario)</h4>
   <div id="over"></div>
@@ -240,11 +240,13 @@ tbi: {
     {id:'t2', name:'T2 · Basics controlled', v:{hr:96,sys:118,dia:72,spo2:90,rr:18,etco2:37,temp:37.6},
      cue:'Bleeding controlled, SBP above 110 (SpO2 shown on room air; oxygen adds to it). GCS still 10. Pupils 3 mm equal. ONSD if measured: L 5.6 mm, R 5.4 mm.'},
     {id:'t3', name:'T3 · Rising ICP', v:{hr:62,sys:158,dia:84,spo2:89,rr:12,etco2:44,temp:37.9},
-     cue:'GCS 7 (E1 V2 M4), vomiting again. LEFT pupil 6 mm, sluggish. Right arm weaker than left. Breathing slow and irregular. ONSD L 6.4 mm, R 6.1 mm. This is impending herniation: airway, head up, 3% saline, brief hyperventilation, call.'},
+     cue:'GCS 7 (E1 V2 M4), vomiting again. LEFT pupil 6 mm, sluggish. Right arm weaker than left. Breathing slow and irregular. ONSD L 6.4 mm, R 6.1 mm. This is impending herniation: head up, 3% saline, call. Airway first without a tube: jaw thrust, suction, OPA only if no gag (avoid NPA), then 2-person BVM + PEEP 5 by mask at 10/min with mask capnography. Intubation is the next decision, with BP support ready.'},
+    {id:'t3v', name:'T3v · Hypoventilating, not assisted (harm branch)', v:{hr:56,sys:166,dia:88,spo2:82,rr:8,etco2:54,temp:37.9},
+     cue:'Snoring, then long pauses. Cyanosed lips. CO2 is climbing and driving ICP up: left pupil now 7 mm. Needs jaw thrust and assisted mask ventilation now.'},
     {id:'t4', name:'T4 · Generalized seizure', v:{hr:134,sys:172,dia:96,spo2:84,rr:6,etco2:50,temp:38.0}, artifact:true,
      cue:'Tonic-clonic seizure, jaw clenched, cyanosed. Continues until midazolam is given; recurs in 10 min if no levetiracetam.'},
     {id:'t5', name:'T5 · Airway secured, osmotherapy given', v:{hr:84,sys:132,dia:78,spo2:98,rr:14,etco2:38,temp:37.8}, etco2Mode:'et',
-     cue:'Intubated, ventilated. Left pupil 4 mm, sluggish but reactive. ONSD L 5.9 mm. Keep EtCO2 35–45, SBP ≥110, head 30°.'},
+     cue:'Intubated after a period of mask ventilation, now on the ventilator. Left pupil 4 mm, sluggish but reactive. ONSD L 5.9 mm. Keep EtCO2 35–45, SBP ≥110, head 30°.'},
     {id:'t6', name:'T6 · Post-induction hypotension (harm branch)', v:{hr:118,sys:76,dia:40,spo2:90,rr:14,etco2:30,temp:37.8}, etco2Mode:'et',
      cue:'After induction without BP support. Every minute here is a second hit. Treat: push-dose epinephrine, plasma or saline, reduce sedation.'},
     {id:'t7', name:'T7 · Hyperthermia (if no shade or cooling)', v:{hr:104,sys:128,dia:74,spo2:92,rr:16,etco2:38,temp:39.0},
@@ -257,14 +259,25 @@ tbi: {
     {in:'t0', activeKey:'bleed', suggest:'t2', text:'Bleeding controlled early: move to T2'},
     {in:'t1', activeKey:'bleed', suggest:'t2', text:'Bleeding controlled: move to T2'},
     {in:'t2', after:420, suggest:'t3', text:'Planned deterioration at ~14 min: move to T3'},
-    {in:'t3', after:300, suggest:'t4', text:'Planned seizure at ~18 min: move to T4'},
+    {in:'t3', after:120, unless:['bvm','intubation'], suggest:'t3v', text:'2 min of slow breathing without assisted mask ventilation: move to T3v'},
+    {in:'t3v', need:['bvm'], suggest:'t3', text:'Mask ventilation started: back to T3'},
+    {in:'t3v', after:180, suggest:'t4', text:'Seizure: move to T4'},
+    {in:'t3', after:300, unless:['midaz'], suggest:'t4', text:'Planned seizure at ~18 min: move to T4'},
+    {in:'t3', after:60, need:['midaz'], unless:['intubation'], text:'Seizure controlled, GCS 7, vomiting, long hold ahead: prompt the team to decide on intubation'},
+    {in:'t3', activeKey:'airway', need:['hts'], suggest:'t5', text:'Intubated with BP support and 3% saline given: move to T5'},
+    {in:'t6', need:['pushepi'], suggest:'t5', text:'BP rescued: move to T5'},
+    {in:'t0', activeKey:'airway', text:'Intubated at GCS 10 before trying mask support: ask why in the debrief'},
+    {in:'t2', activeKey:'airway', text:'Intubated at GCS 10 before trying mask support: ask why in the debrief'},
     {in:'t4', after:180, unless:['midaz'], text:'Seizure >3 min without midazolam: SpO2 keeps falling'}
   ],
   interventions: [
     {group:'Bleeding', id:'bleed', label:'Scalp bleeding controlled', mod:{key:'bleed', d:{}, in:1}, log:'bleed'},
     {group:'Bleeding', id:'txa', label:'TXA 2 g', log:'txa'},
     {group:'Oxygen', id:'nrb', label:'Non-rebreather 15 L', mod:{key:'o2', d:{spo2:6}, in:60}, log:'oxygen'},
-    {group:'Oxygen', id:'bvm', label:'BVM + PEEP, 10/min', mod:{key:'o2', d:{spo2:8}, set:{rr:10}, in:60}, etco2Mode:'nasal', log:'bvm'},
+    {group:'Airway (no tube)', id:'jaw', label:'Jaw thrust + suction', mod:{key:'jaw', d:{spo2:2}, in:30}, log:'jaw-suction'},
+    {group:'Airway (no tube)', id:'opa', label:'OPA (only if no gag)', log:'opa'},
+    {group:'Airway (no tube)', id:'bvm', label:'Mask ventilation: 2-person BVM + PEEP 5, 10/min', mod:{key:'o2', d:{spo2:8}, set:{rr:10,etco2:38}, in:60}, etco2Mode:'mask', log:'bvm'},
+    {group:'Airway (no tube)', id:'sga', label:'SGA (i-gel) as a bridge', mod:{key:'o2', d:{spo2:8}, set:{rr:10,etco2:38}, in:60}, etco2Mode:'mask', log:'bvm'},
     {group:'Circulation', id:'plasma', label:'Plasma 1 unit', mod:{d:{sys:12,dia:6,hr:-8}, in:300}, log:'blood'},
     {group:'Circulation', id:'saline', label:'0.9% saline 500 mL', fluid:500, mod:{d:{sys:7,dia:3,hr:-4}, in:120, hold:600, out:600}, log:'fluids'},
     {group:'Circulation', id:'pushepi', label:'Push-dose epi 10 mcg', mod:{d:{sys:20,dia:8,hr:10}, in:30, hold:120, out:180}, log:'pushepi'},
@@ -272,11 +285,11 @@ tbi: {
     {group:'ICP', id:'hts', label:'3% saline 250 mL', fluid:250, mod:{d:{sys:-16,dia:-4,hr:14}, in:600}, log:'hts'},
     {group:'ICP', id:'mannitol', label:'Mannitol 1 g/kg', mod:{d:{sys:-22,dia:-8,hr:16}, in:600}, log:'mannitol'},
     {group:'ICP', id:'hypervent', label:'Brief hyperventilation (EtCO2 ~32)', mod:{key:'vent', set:{rr:20,etco2:32}, d:{hr:6,sys:-8}, in:60, hold:1200, out:60}, log:'hyperventilation'},
-    {group:'Airway', id:'rsiok', label:'Intubate: ketamine + BP support', mod:{key:'airway', set:{spo2:98}, d:{sys:-8}, in:60}, etco2Mode:'et', log:'intubation'},
-    {group:'Airway', id:'rsibad', label:'Intubate: no BP support', goto:'t6', etco2Mode:'et', log:'intubation'},
-    {group:'Airway', id:'vent14', label:'Vent RR 14 (EtCO2 ~38)', mod:{key:'vent', set:{rr:14,etco2:38}, in:90}, log:'vent'},
-    {group:'Airway', id:'bagfast', label:'Bagging too fast (RR 30)', mod:{key:'vent', set:{rr:30,etco2:24}, in:60}, log:'overventilation'},
-    {group:'Airway', id:'bagslow', label:'Under-ventilating (RR 8)', mod:{key:'vent', set:{rr:8,etco2:52}, d:{hr:-6,sys:10}, in:120}, log:'underventilation'},
+    {group:'Airway (tube)', id:'rsiok', label:'Intubate: ketamine + BP support', mod:{key:'airway', set:{spo2:98}, d:{sys:-8}, in:60}, etco2Mode:'et', log:'intubation'},
+    {group:'Airway (tube)', id:'rsibad', label:'Intubate: no BP support', goto:'t6', etco2Mode:'et', log:'intubation'},
+    {group:'Ventilation', id:'vent14', label:'Vent RR 14 (EtCO2 ~38)', mod:{key:'vent', set:{rr:14,etco2:38}, in:90}, log:'vent'},
+    {group:'Ventilation', id:'bagfast', label:'Bagging too fast (RR 30)', mod:{key:'vent', set:{rr:30,etco2:24}, in:60}, log:'overventilation'},
+    {group:'Ventilation', id:'bagslow', label:'Under-ventilating (RR 8)', mod:{key:'vent', set:{rr:8,etco2:52}, d:{hr:-6,sys:10}, in:120}, log:'underventilation'},
     {group:'Drugs', id:'midaz', label:'Midazolam 5 mg (ends seizure)', goto:'@prev', mod:{d:{sys:-8,hr:-4}, in:120}, log:'midaz'},
     {group:'Drugs', id:'lev', label:'Levetiracetam 1,500 mg', log:'levetiracetam'},
     {group:'Drugs', id:'ketamine', label:'Ketamine 20–25 mg', mod:{d:{hr:-6,sys:-6}, in:120, hold:600, out:300}, log:'analgesia'},
@@ -537,7 +550,7 @@ function alarms(v){
   if (v.nibp.sys){ if (v.nibp.sys < 80 || map < 55) a.push(['NIBP LOW', 2, 'nibp']); else if (v.nibp.sys < 90 || map < 65) a.push(['NIBP LOW', 1, 'nibp']); else if (v.nibp.sys > 160) a.push(['NIBP HIGH', 1, 'nibp']); }
   if (v.etco2Mode !== 'off'){
     if (x.rr < 8 || x.rr > 30) a.push(['RR ' + (x.rr > 30 ? 'HIGH' : 'LOW'), 1, 'rr']);
-    if (v.etco2Mode === 'et' && (x.etco2 < 30 || x.etco2 > 50)) a.push(['EtCO₂ ' + (x.etco2 > 50 ? 'HIGH' : 'LOW'), x.etco2 < 20 ? 2 : 1, 'etco2']);
+    if ((v.etco2Mode === 'et' || v.etco2Mode === 'mask') && (x.etco2 < 30 || x.etco2 > 50)) a.push(['EtCO₂ ' + (x.etco2 > 50 ? 'HIGH' : 'LOW'), x.etco2 < 20 ? 2 : 1, 'etco2']);
   }
   if (x.temp >= 38.5) a.push(['TEMP HIGH', 1, 'temp']);
   return a;
@@ -553,7 +566,7 @@ function renderNumbers(force){
   const co2on = v.etco2Mode !== 'off';
   $('#co2v').textContent = co2on ? Math.round(shown.etco2) : '--';
   $('#rrv').textContent = co2on ? Math.max(0, Math.round(shown.rr)) : '--';
-  $('#co2mode').textContent = v.etco2Mode === 'et' ? 'ETT' : (v.etco2Mode === 'nasal' ? 'Nasal' : 'Off');
+  $('#co2mode').textContent = v.etco2Mode === 'et' ? 'ETT' : v.etco2Mode === 'mask' ? 'Mask' : (v.etco2Mode === 'nasal' ? 'Nasal' : 'Off');
   $('#tempv').textContent = shown.temp.toFixed(1);
   const n = v.nibp;
   if (n.measuring > 0){ $('#nibpv').textContent = '---/---'; $('#mapv').textContent = 'measuring…'; }
